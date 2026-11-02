@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/control_packet.dart';
 import 'settings_service.dart';
@@ -97,6 +98,27 @@ class UdpService {
 
   static const String prefKeyIp = 'vidric_last_ip';
   static const String prefKeyPort = 'vidric_last_port';
+
+  static const MethodChannel _latencyChannel =
+      MethodChannel('com.example.vidric/latency');
+
+  Future<void> _acquireLowLatency() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _latencyChannel.invokeMethod('acquireLowLatency');
+    } catch (e) {
+      debugPrint('UdpService: acquireLowLatency gagal: $e');
+    }
+  }
+
+  Future<void> _releaseLowLatency() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _latencyChannel.invokeMethod('releaseLowLatency');
+    } catch (e) {
+      debugPrint('UdpService: releaseLowLatency gagal: $e');
+    }
+  }
 
   /// Inisialisasi dan memuat alamat IP terakhir yang tersimpan.
   Future<void> init() async {
@@ -273,6 +295,7 @@ class UdpService {
       });
 
       _updateMetrics();
+      unawaited(_acquireLowLatency());
       debugPrint('UdpService: Terhubung ke $_targetIp:$_targetPort.');
       return true;
     } catch (e) {
@@ -371,6 +394,7 @@ class UdpService {
   void disconnect() {
     // Failsafe Watchdog: Kirim paket netral ke PC sebelum soket ditutup
     sendFailsafeNeutral();
+    unawaited(_releaseLowLatency());
 
     _transmissionTimer?.cancel();
     _transmissionTimer = null;

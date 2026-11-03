@@ -15,7 +15,7 @@ class AppSettings {
   // Setelan Pedal & Transmisi
   final bool nonLinearBrake;
   final String handbrakeMode; // 'toggle' atau 'momentary'
-  final String transmissionMode; // 'hPattern' atau 'sequential'
+  final String transmissionMode; // 'sequential'
   final bool enableClutchPedal; // Pedal kopling analog ketiga
   final bool invertPedals;
 
@@ -41,7 +41,7 @@ class AppSettings {
     this.centerDeadzone = 2.0,
     this.nonLinearBrake = true,
     this.handbrakeMode = 'toggle',
-    this.transmissionMode = 'hPattern',
+    this.transmissionMode = 'sequential',
     this.enableClutchPedal = false,
     this.invertPedals = false,
     this.hapticIntensity = 'medium',

@@ -8,7 +8,6 @@ import '../services/tilt_sensor_service.dart';
 import '../services/udp_service.dart';
 import '../widgets/steering_wheel_widget.dart';
 import '../widgets/analog_pedal_widget.dart';
-import '../widgets/h_pattern_shifter_widget.dart';
 import '../widgets/nav_cluster_widget.dart';
 import '../widgets/artificial_horizon_gauge_widget.dart';
 import '../widgets/dynamic_button_layer.dart';
@@ -28,7 +27,7 @@ enum CockpitMode {
 ///   - Top Right: GYRO CAM : ACTIVE, (O) Recenter Camera, [*] Settings
 ///   - Left: SteeringWheelWidget (custom image asset, atan2 rotation, damped spring, center horn)
 ///   - Center Bottom: NavClusterWidget (< ENTER > / 1 2 3)
-///   - Center-Right: HPatternShifterWidget (Gears 1-6, N, R via persneling_tight.png) & Handbrake
+///   - Center-Right: SequentialShifterWidget (Gears 1-6, N, R) & Handbrake
 ///   - Right Bottom: AnalogPedalWidget for Brake (pedal_rem_tight.png) and Gas (pedal_gas_tight.png)
 /// - TILT MODE:
 ///   - Top Left adds [RECENTER] zero calibration button
@@ -145,17 +144,6 @@ class _ControllerScreenState extends State<ControllerScreen> {
         _activeButtons.add(9); // vJoy Button 9 = Handbrake
       } else {
         _activeButtons.remove(9);
-      }
-    });
-  }
-
-  void _onGearChanged(String gear, int? vjoyBtn) {
-    setState(() {
-      // Clear previous gear buttons (Btns 12-18)
-      _activeButtons.removeWhere((btn) => btn >= 12 && btn <= 18);
-      _activeGear = gear;
-      if (vjoyBtn != null) {
-        _activeButtons.add(vjoyBtn);
       }
     });
   }
@@ -626,29 +614,16 @@ class _ControllerScreenState extends State<ControllerScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              // Column 1: Shifter (Sequential or H-Pattern) on top, Clutch & Brake Pedals directly below
+              // Column 1: Shifter (Sequential) on top, Clutch & Brake Pedals directly below
               Column(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  // Shifter
-                  ValueListenableBuilder<AppSettings>(
-                    valueListenable: SettingsService.instance.settings,
-                    builder: (context, settings, _) {
-                      if (settings.transmissionMode == 'sequential') {
-                        return SequentialShifterWidget(
-                          activeGear: _activeGear,
-                          onShift: _onSequentialShift,
-                          width: 105,
-                          height: 130,
-                        );
-                      }
-                      return HPatternShifterWidget(
-                        activeGear: _activeGear,
-                        onGearChanged: _onGearChanged,
-                        width: 105,
-                        height: 130,
-                      );
-                    },
+                  // Shifter: Sequential
+                  SequentialShifterWidget(
+                    activeGear: _activeGear,
+                    onShift: _onSequentialShift,
+                    width: 105,
+                    height: 130,
                   ),
 
                   const SizedBox(height: 8),

@@ -19,7 +19,7 @@ void main() {
       expect(s.centerDeadzone, equals(2.0));
       expect(s.nonLinearBrake, isTrue);
       expect(s.handbrakeMode, equals('toggle'));
-      expect(s.transmissionMode, equals('hPattern'));
+      expect(s.transmissionMode, equals('sequential'));
       expect(s.invertPedals, isFalse);
       expect(s.hapticIntensity, equals('medium'));
       expect(s.mechanicalAudioClicks, isTrue);

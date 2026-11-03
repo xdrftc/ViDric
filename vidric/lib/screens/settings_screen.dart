@@ -343,7 +343,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildMasterItem(
             tab: SettingsTab.pedals,
             label: 'PEDALS',
-            subtitle: '${settings.transmissionMode} / ${settings.handbrakeMode}',
+            subtitle: 'Sequential / ${settings.handbrakeMode}',
           ),
           _buildMasterItem(
             tab: SettingsTab.soundAndHaptics,
@@ -2006,19 +2006,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               ListTile(
                 title: const Text('Mode Transmisi Kendaraan', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
-                subtitle: Text(
-                  settings.transmissionMode == 'hPattern' ? 'Manual H-Pattern 6-Speed' : 'Sequential Shifter (< / >)',
-                  style: const TextStyle(color: Color(0xFF00E5FF), fontSize: 10),
+                subtitle: const Text(
+                  'Sequential Shifter (< / >)',
+                  style: TextStyle(color: Color(0xFF00E5FF), fontSize: 10),
                 ),
-                trailing: SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'hPattern', label: Text('H-PATTERN')),
-                    ButtonSegment(value: 'sequential', label: Text('SEQUENTIAL')),
-                  ],
-                  selected: {settings.transmissionMode},
-                  onSelectionChanged: (set) {
-                    if (set.isNotEmpty) _service.setTransmissionMode(set.first);
-                  },
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0x1F00E5FF),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0x4D00E5FF)),
+                  ),
+                  child: const Text('SEQUENTIAL', style: TextStyle(color: Color(0xFF00E5FF), fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),

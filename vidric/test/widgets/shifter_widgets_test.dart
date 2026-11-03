@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vidric/widgets/sequential_shifter_widget.dart';
-import 'package:vidric/widgets/h_pattern_shifter_widget.dart';
 
 void main() {
   group('SequentialShifterWidget Tests', () {
@@ -71,55 +70,6 @@ void main() {
 
       expect(activeGear, 'R');
       expect(triggeredVjoy, 11);
-    });
-  });
-
-  group('HPatternShifterWidget Tests', () {
-    testWidgets('renders H-pattern gate and maps gear slots to vJoy buttons 12-18', (WidgetTester tester) async {
-      String currentGear = 'N';
-      int? currentVjoy;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, setState) {
-                return HPatternShifterWidget(
-                  activeGear: currentGear,
-                  onGearChanged: (gear, vjoy) {
-                    setState(() {
-                      currentGear = gear;
-                      currentVjoy = vjoy;
-                    });
-                  },
-                );
-              },
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Tap Gear Slot 1
-      await tester.tap(find.text('1').first);
-      await tester.pumpAndSettle();
-
-      expect(currentGear, '1');
-      expect(currentVjoy, 12); // Gear 1 -> vJoy Button 12
-
-      // Tap Gear Slot 6
-      await tester.tap(find.text('6').first);
-      await tester.pumpAndSettle();
-
-      expect(currentGear, '6');
-      expect(currentVjoy, 17); // Gear 6 -> vJoy Button 17
-
-      // Tap Gear Slot R
-      await tester.tap(find.text('R').first);
-      await tester.pumpAndSettle();
-
-      expect(currentGear, 'R');
-      expect(currentVjoy, 18); // Gear R -> vJoy Button 18
     });
   });
 }

@@ -68,8 +68,10 @@ class DynamicButtonLayer extends StatelessWidget {
                         // 1. Grid Visualizer saat Edit Mode
                         if (isEditing && profile.snapToGrid)
                           Positioned.fill(
-                            child: CustomPaint(
-                              painter: _GridPainter(gridSize: profile.gridSize),
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: _GridPainter(gridSize: profile.gridSize),
+                              ),
                             ),
                           ),
 
@@ -162,6 +164,38 @@ class DynamicButtonLayer extends StatelessWidget {
                                             profile.snapToGrid ? 'GRID: ON' : 'GRID: OFF',
                                             style: TextStyle(
                                               color: profile.snapToGrid ? const Color(0xFF00E5FF) : const Color(0xFF7E93A8),
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // Tombol Reset Posisi Elemen Kokpit
+                                  InkWell(
+                                    onTap: () {
+                                      HapticFeedback.heavyImpact();
+                                      _service.resetElementPositions();
+                                    },
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF1E2D3D),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: const Color(0xFFFF5252)),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.refresh, size: 12, color: Color(0xFFFF5252)),
+                                          SizedBox(width: 4),
+                                          Text(
+                                            'RESET POSISI',
+                                            style: TextStyle(
+                                              color: Color(0xFFFF5252),
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.bold,
                                             ),

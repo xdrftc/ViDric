@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vidric/models/custom_button_model.dart';
+import 'package:vidric/models/layout_profile.dart';
 import 'package:vidric/services/custom_button_service.dart';
 
 void main() {
@@ -68,6 +69,24 @@ void main() {
       // Switch back to default
       await service.switchProfile('default');
       expect(service.current.name, 'Default Cockpit');
+    });
+
+    test('updates element position and resets element positions to defaults', () async {
+      expect(service.current.elementPositions.containsKey('steering'), true);
+
+      // Move steering wheel to custom position
+      await service.updateElementPosition('steering', const CockpitElementPos(normalizedX: 0.35, normalizedY: 0.60));
+      expect(service.current.elementPositions['steering']?.normalizedX, 0.35);
+      expect(service.current.elementPositions['steering']?.normalizedY, 0.60);
+
+      // Move shifter to custom position
+      await service.updateElementPosition('shifter', const CockpitElementPos(normalizedX: 0.50, normalizedY: 0.50));
+      expect(service.current.elementPositions['shifter']?.normalizedX, 0.50);
+
+      // Reset positions to default
+      await service.resetElementPositions();
+      expect(service.current.elementPositions['steering']?.normalizedX, 0.17);
+      expect(service.current.elementPositions['shifter']?.normalizedX, 0.80);
     });
 
     test('toggles edit mode on and off', () {

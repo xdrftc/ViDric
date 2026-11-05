@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/app_settings.dart';
 import '../models/control_packet.dart';
+import '../models/layout_profile.dart';
 import '../services/custom_button_service.dart';
 import '../services/settings_service.dart';
 import '../services/tilt_sensor_service.dart';
@@ -564,81 +565,252 @@ class _ControllerScreenState extends State<ControllerScreen> {
     );
   }
 
-  /// STEERING MODE Layout: Roda setir di kiri, Nav cluster di tengah, Shifter & Pedals di kanan.
-  Widget _buildSteeringModeLayout() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // 1. Left: Steering Wheel Module
-        Expanded(
-          flex: 4,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: SteeringWheelWidget(
-              assetPath: _selectedWheelAsset,
-              size: 265.0,
-              maxAngleDegrees: 90.0,
-              autoSpringReturn: true,
-              onAngleChanged: _onSteeringChanged,
-              onRawDegreeChanged: _onSteeringDegreeChanged,
-              onHornPressed: _onHornPressed,
-              onHornReleased: _onHornReleased,
-              showDegreeBadge: true,
-            ),
-          ),
-        ),
+  /// Helper wrapper untuk membungkus elemen kokpit agar dapat di-drag & drop pada Edit Mode.
+  Widget _buildDraggableCockpitItem({
+    required String keyName,
+    required String label,
+    required CockpitElementPos pos,
+    required double width,
+    required double height,
+    required bool isEditing,
+    required double canvasWidth,
+    required double canvasHeight,
+    required bool snapToGrid,
+    required double gridSize,
+    required Widget child,
+  }) {
+    // 1. Hitung koordinat pixel berdasarkan normalized center (0.0 - 1.0)
+    double pixelX = (pos.normalizedX * canvasWidth) - (width / 2);
+    double pixelY = (pos.normalizedY * canvasHeight) - (height / 2);
 
-        // 2. Center Bottom: Navigation Cluster (< ENTER > / 1 2 3)
-        Expanded(
-          flex: 3,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 6.0),
-              child: NavClusterWidget(
-                onLeftPressed: () => _triggerMomentaryButton(4),
-                onEnterPressed: () => _triggerMomentaryButton(7),
-                onRightPressed: () => _triggerMomentaryButton(5),
-                onBtn1Pressed: () => _triggerMomentaryButton(1),
-                onBtn2Pressed: () => _triggerMomentaryButton(2),
-                onBtn3Pressed: () => _triggerMomentaryButton(3),
+    // 2. Batasi agar tetap berada di dalam kanvas kokpit
+    final double maxX = (canvasWidth - width).clamp(0.0, double.infinity);
+    final double maxY = (canvasHeight - height).clamp(0.0, double.infinity);
+    pixelX = pixelX.clamp(0.0, maxX);
+    pixelY = pixelY.clamp(0.0, maxY);
+
+    if (!isEditing) {
+      return Positioned(
+        left: pixelX,
+        top: pixelY,
+        width: width,
+        height: height,
+        child: child,
+      );
+    }
+
+    return Positioned(
+      left: pixelX,
+      top: pixelY,
+      width: width,
+      height: height,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanUpdate: (details) {
+          double newPixelX = pixelX + details.delta.dx;
+          double newPixelY = pixelY + details.delta.dy;
+
+          if (snapToGrid && gridSize > 0) {
+            newPixelX = (newPixelX / gridSize).round() * gridSize;
+            newPixelY = (newPixelY / gridSize).round() * gridSize;
+          }
+
+          newPixelX = newPixelX.clamp(0.0, maxX);
+          newPixelY = newPixelY.clamp(0.0, maxY);
+
+          final newNormX = ((newPixelX + (width / 2)) / canvasWidth).clamp(0.0, 1.0);
+          final newNormY = ((newPixelY + (height / 2)) / canvasHeight).clamp(0.0, 1.0);
+
+          CustomButtonService.instance.updateElementPosition(
+            keyName,
+            CockpitElementPos(normalizedX: newNormX, normalizedY: newNormY),
+          );
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Kontrol dinonaktifkan dari event klik/geser gameplay selama edit mode
+            IgnorePointer(child: child),
+
+            // Indikator visual border edit mode
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFF00E5FF),
+                    width: 1.5,
+                  ),
+                  color: const Color(0xFF00E5FF).withValues(alpha: 0.08),
+                ),
               ),
             ),
-          ),
+
+            // Label tag di pojok kiri atas elemen
+            Positioned(
+              top: 4,
+              left: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF00E5FF),
+                  borderRadius: BorderRadius.circular(4),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black45,
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.drag_indicator, size: 10, color: Color(0xFF090D14)),
+                    const SizedBox(width: 2),
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        color: Color(0xFF090D14),
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
 
-        // 3. Right: H-Pattern Shifter above Brake, Handbrake above Gas (Wireframe 2x2 Grid)
-        Expanded(
-          flex: 4,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              // Column 1: Shifter (Sequential) on top, Clutch & Brake Pedals directly below
-              Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  // Shifter: Sequential
-                  SequentialShifterWidget(
-                    activeGear: _activeGear,
-                    onShift: _onSequentialShift,
-                    width: 105,
-                    height: 130,
-                  ),
+  /// STEERING MODE Layout: Kanvas bebas dengan penataan posisi drag & drop interaktif.
+  Widget _buildSteeringModeLayout() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: CustomButtonService.instance.isEditMode,
+      builder: (context, isEditing, _) {
+        return ValueListenableBuilder<LayoutProfile>(
+          valueListenable: CustomButtonService.instance.activeProfile,
+          builder: (context, profile, _) {
+            return ValueListenableBuilder<AppSettings>(
+              valueListenable: SettingsService.instance.settings,
+              builder: (context, settings, _) {
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final canvasWidth = constraints.maxWidth;
+                    final canvasHeight = constraints.maxHeight;
+                    if (canvasWidth <= 0 || canvasHeight <= 0) {
+                      return const SizedBox.shrink();
+                    }
 
-                  const SizedBox(height: 8),
+                    final positions = profile.elementPositions;
+                    final defaultPositions = LayoutProfile.defaultElementPositions();
+                    final hasClutch = settings.enableClutchPedal;
+                    final snap = profile.snapToGrid;
+                    final grid = profile.gridSize;
 
-                  // Pedals: Optional Clutch & Brake Pedal
-                  ValueListenableBuilder<AppSettings>(
-                    valueListenable: SettingsService.instance.settings,
-                    builder: (context, settings, _) {
-                      final hasClutch = settings.enableClutchPedal;
-                      return Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          if (hasClutch) ...[
-                            AnalogPedalWidget(
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // 1. Setir (Steering Wheel Module)
+                        _buildDraggableCockpitItem(
+                          keyName: 'steering',
+                          label: 'SETIR',
+                          pos: positions['steering'] ?? defaultPositions['steering']!,
+                          width: 265.0,
+                          height: 300.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: SteeringWheelWidget(
+                            assetPath: _selectedWheelAsset,
+                            size: 265.0,
+                            maxAngleDegrees: 90.0,
+                            autoSpringReturn: true,
+                            onAngleChanged: _onSteeringChanged,
+                            onRawDegreeChanged: _onSteeringDegreeChanged,
+                            onHornPressed: _onHornPressed,
+                            onHornReleased: _onHornReleased,
+                            showDegreeBadge: true,
+                          ),
+                        ),
+
+                        // 2. Tombol Nav Bawah (Nav Cluster: < ENTER > / 1 2 3)
+                        _buildDraggableCockpitItem(
+                          keyName: 'navCluster',
+                          label: 'TOMBOL BAWAH',
+                          pos: positions['navCluster'] ?? defaultPositions['navCluster']!,
+                          width: 184.0,
+                          height: 84.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: NavClusterWidget(
+                            onLeftPressed: () => _triggerMomentaryButton(4),
+                            onEnterPressed: () => _triggerMomentaryButton(7),
+                            onRightPressed: () => _triggerMomentaryButton(5),
+                            onBtn1Pressed: () => _triggerMomentaryButton(1),
+                            onBtn2Pressed: () => _triggerMomentaryButton(2),
+                            onBtn3Pressed: () => _triggerMomentaryButton(3),
+                          ),
+                        ),
+
+                        // 3. Shifter (Sequential Shifter)
+                        _buildDraggableCockpitItem(
+                          keyName: 'shifter',
+                          label: 'SHIFTER',
+                          pos: positions['shifter'] ?? defaultPositions['shifter']!,
+                          width: 105.0,
+                          height: 130.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: SequentialShifterWidget(
+                            activeGear: _activeGear,
+                            onShift: _onSequentialShift,
+                            width: 105,
+                            height: 130,
+                          ),
+                        ),
+
+                        // 4. Handbrake Lever
+                        _buildDraggableCockpitItem(
+                          keyName: 'handbrake',
+                          label: 'HANDBRAKE',
+                          pos: positions['handbrake'] ?? defaultPositions['handbrake']!,
+                          width: 100.0,
+                          height: 52.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: _buildHandbrakeLever(),
+                        ),
+
+                        // 5. Optional Clutch Pedal (Pedal Kopling)
+                        if (hasClutch)
+                          _buildDraggableCockpitItem(
+                            keyName: 'clutch',
+                            label: 'KOPLING',
+                            pos: positions['clutch'] ?? defaultPositions['clutch']!,
+                            width: 66.0,
+                            height: 105.0,
+                            isEditing: isEditing,
+                            canvasWidth: canvasWidth,
+                            canvasHeight: canvasHeight,
+                            snapToGrid: snap,
+                            gridSize: grid,
+                            child: AnalogPedalWidget(
                               label: 'CLUTCH',
                               assetPath: 'assets/images/pedal_rem_tight.png',
                               activeColor: const Color(0xFF00E5FF),
@@ -651,9 +823,21 @@ class _ControllerScreenState extends State<ControllerScreen> {
                                 });
                               },
                             ),
-                            const SizedBox(width: 8),
-                          ],
-                          AnalogPedalWidget(
+                          ),
+
+                        // 6. Brake Pedal (Pedal Rem)
+                        _buildDraggableCockpitItem(
+                          keyName: 'brake',
+                          label: 'PEDAL REM',
+                          pos: positions['brake'] ?? defaultPositions['brake']!,
+                          width: hasClutch ? 66.0 : 82.0,
+                          height: 105.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: AnalogPedalWidget(
                             label: 'BRAKE',
                             assetPath: 'assets/images/pedal_rem_tight.png',
                             activeColor: const Color(0xFFFF1744),
@@ -666,44 +850,43 @@ class _ControllerScreenState extends State<ControllerScreen> {
                               });
                             },
                           ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
-              ),
+                        ),
 
-              const SizedBox(width: 12),
-
-              // Column 2: Handbrake Lever on top, Gas Pedal directly below
-              Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  // Handbrake Lever
-                  _buildHandbrakeLever(),
-
-                  const SizedBox(height: 8),
-
-                  // Gas Pedal (gas)
-                  AnalogPedalWidget(
-                    label: 'THROTTLE',
-                    assetPath: 'assets/images/pedal_gas_tight.png',
-                    activeColor: const Color(0xFF00E676),
-                    value: _gas,
-                    width: 78,
-                    height: 155,
-                    onChanged: (val) {
-                      setState(() {
-                        _gas = val;
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
+                        // 7. Gas / Throttle Pedal (Pedal Gas)
+                        _buildDraggableCockpitItem(
+                          keyName: 'gas',
+                          label: 'PEDAL GAS',
+                          pos: positions['gas'] ?? defaultPositions['gas']!,
+                          width: 78.0,
+                          height: 155.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: AnalogPedalWidget(
+                            label: 'THROTTLE',
+                            assetPath: 'assets/images/pedal_gas_tight.png',
+                            activeColor: const Color(0xFF00E676),
+                            value: _gas,
+                            width: 78,
+                            height: 155,
+                            onChanged: (val) {
+                              setState(() {
+                                _gas = val;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 

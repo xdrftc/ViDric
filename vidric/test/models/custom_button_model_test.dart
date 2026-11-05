@@ -60,13 +60,41 @@ void main() {
     });
   });
 
+  group('CockpitElementPos Tests', () {
+    test('serializes and deserializes CockpitElementPos correctly', () {
+      const pos = CockpitElementPos(normalizedX: 0.25, normalizedY: 0.65);
+      final json = pos.toJson();
+      expect(json['x'], 0.25);
+      expect(json['y'], 0.65);
+
+      final restored = CockpitElementPos.fromJson(json);
+      expect(restored, equals(pos));
+      expect(restored.normalizedX, 0.25);
+      expect(restored.normalizedY, 0.65);
+    });
+
+    test('copyWith updates specified coordinates', () {
+      const pos = CockpitElementPos(normalizedX: 0.2, normalizedY: 0.4);
+      final updated = pos.copyWith(normalizedX: 0.8);
+      expect(updated.normalizedX, 0.8);
+      expect(updated.normalizedY, 0.4);
+    });
+  });
+
   group('LayoutProfile Unit Tests', () {
-    test('defaultProfile provides pre-configured automotive buttons', () {
+    test('defaultProfile provides pre-configured automotive buttons and element positions', () {
       final profile = LayoutProfile.defaultProfile();
       expect(profile.id, 'default');
       expect(profile.name, 'Default Cockpit');
       expect(profile.snapToGrid, true);
       expect(profile.buttons.length, greaterThanOrEqualTo(3));
+      expect(profile.elementPositions, isNotEmpty);
+      expect(profile.elementPositions.containsKey('steering'), true);
+      expect(profile.elementPositions.containsKey('navCluster'), true);
+      expect(profile.elementPositions.containsKey('shifter'), true);
+      expect(profile.elementPositions.containsKey('handbrake'), true);
+      expect(profile.elementPositions.containsKey('brake'), true);
+      expect(profile.elementPositions.containsKey('gas'), true);
 
       final vjoyButtons = profile.buttons.map((b) => b.vjoyButton).toList();
       expect(vjoyButtons, contains(1)); // LIGHTS
@@ -80,11 +108,14 @@ void main() {
       expect(json['id'], 'default');
       expect(json['snapToGrid'], true);
       expect(json['buttons'] is List, true);
+      expect(json['elementPositions'] is Map, true);
 
       final restored = LayoutProfile.fromJson(json);
       expect(restored.id, profile.id);
       expect(restored.name, profile.name);
       expect(restored.buttons.length, profile.buttons.length);
+      expect(restored.elementPositions.length, profile.elementPositions.length);
+      expect(restored.elementPositions['steering'], profile.elementPositions['steering']);
     });
   });
 }

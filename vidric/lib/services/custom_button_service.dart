@@ -111,6 +111,22 @@ class CustomButtonService {
     }
   }
 
+  Future<void> updateElementPosition(String elementKey, CockpitElementPos pos) async {
+    final updatedMap = Map<String, CockpitElementPos>.from(current.elementPositions);
+    updatedMap[elementKey] = pos;
+    final updatedProfile = current.copyWith(elementPositions: updatedMap);
+    _updateActiveProfile(updatedProfile);
+    await _persist();
+  }
+
+  Future<void> resetElementPositions() async {
+    final updatedProfile = current.copyWith(
+      elementPositions: LayoutProfile.defaultElementPositions(),
+    );
+    _updateActiveProfile(updatedProfile);
+    await _persist();
+  }
+
   Future<void> updateButtonPosition(String id, double normalizedX, double normalizedY) async {
     final index = current.buttons.indexWhere((b) => b.id == id);
     if (index != -1) {

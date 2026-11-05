@@ -66,7 +66,6 @@ class _SteeringWheelWidgetState extends State<SteeringWheelWidget>
 
   double _currentAngleRad = 0.0;
   double _lastTouchAngle = 0.0;
-  bool _isDragging = false;
   bool _isHornPressed = false;
 
   double get _maxAngleRad => widget.maxAngleDegrees * (math.pi / 180.0);
@@ -110,9 +109,6 @@ class _SteeringWheelWidgetState extends State<SteeringWheelWidget>
     if (_springController.isAnimating) {
       _springController.stop();
     }
-    setState(() {
-      _isDragging = true;
-    });
 
     final localPos = details.localPosition;
     _lastTouchAngle = math.atan2(
@@ -142,18 +138,12 @@ class _SteeringWheelWidgetState extends State<SteeringWheelWidget>
   }
 
   void _onPanEnd(DragEndDetails details) {
-    setState(() {
-      _isDragging = false;
-    });
     if (widget.autoSpringReturn && _currentAngleRad != 0.0) {
       _startSpringReturn();
     }
   }
 
   void _onPanCancel() {
-    setState(() {
-      _isDragging = false;
-    });
     if (widget.autoSpringReturn && _currentAngleRad != 0.0) {
       _startSpringReturn();
     }
@@ -266,21 +256,6 @@ class _SteeringWheelWidgetState extends State<SteeringWheelWidget>
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Outer ambient glow ring
-              Container(
-                width: widget.size,
-                height: widget.size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Colors.transparent,
-                      _getDegreeBadgeColor().withValues(alpha: _isDragging ? 0.20 : 0.08),
-                    ],
-                  ),
-                ),
-              ),
-
               // Rotational Gesture Layer
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -301,7 +276,7 @@ class _SteeringWheelWidgetState extends State<SteeringWheelWidget>
                         size: Size(widget.size, widget.size),
                         painter: _FallbackWheelPainter(
                           angleRad: _currentAngleRad,
-                          accentColor: _getDegreeBadgeColor(),
+                          accentColor: const Color(0xFF333A4D),
                         ),
                       );
                     },

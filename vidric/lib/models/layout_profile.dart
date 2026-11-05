@@ -80,7 +80,7 @@ class LayoutProfile {
         CustomButtonModel(
           id: 'btn_light',
           label: 'LIGHTS',
-          vjoyButton: 1,
+          vjoyButton: 12,
           triggerMode: ButtonTriggerMode.toggle,
           iconKey: 'lightbulb',
           normalizedX: 0.14,
@@ -90,7 +90,7 @@ class LayoutProfile {
         CustomButtonModel(
           id: 'btn_hazard',
           label: 'HAZARD',
-          vjoyButton: 2,
+          vjoyButton: 13,
           triggerMode: ButtonTriggerMode.toggle,
           iconKey: 'warning',
           normalizedX: 0.22,
@@ -100,7 +100,7 @@ class LayoutProfile {
         CustomButtonModel(
           id: 'btn_wiper',
           label: 'WIPER',
-          vjoyButton: 5,
+          vjoyButton: 14,
           triggerMode: ButtonTriggerMode.toggle,
           iconKey: 'water_drop',
           normalizedX: 0.30,

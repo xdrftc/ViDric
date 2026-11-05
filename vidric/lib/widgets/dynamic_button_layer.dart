@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/custom_button_model.dart';
@@ -258,17 +259,21 @@ class DynamicButtonLayer extends StatelessWidget {
                           return Positioned(
                             left: pixelX,
                             top: pixelY,
-                            child: _buildDraggableButton(
-                              context: context,
+                            child: _CustomButtonItemWidget(
+                              key: ValueKey(btn.id),
                               button: btn,
                               isEditing: isEditing,
                               isToggledOn: isToggledOn,
+                              opacity: opacity,
                               btnWidth: btnWidth,
                               btnHeight: btnHeight,
                               canvasWidth: canvasWidth,
                               canvasHeight: canvasHeight,
                               snapToGrid: profile.snapToGrid,
                               gridSize: profile.gridSize,
+                              service: _service,
+                              onEdit: () => _openEditDialog(context, btn),
+                              onButtonStateChanged: onButtonStateChanged,
                             ),
                           );
                         }),
@@ -283,39 +288,116 @@ class DynamicButtonLayer extends StatelessWidget {
       },
     );
   }
+}
 
-  Widget _buildDraggableButton({
-    required BuildContext context,
-    required CustomButtonModel button,
-    required bool isEditing,
-    required bool isToggledOn,
-    required double btnWidth,
-    required double btnHeight,
-    required double canvasWidth,
-    required double canvasHeight,
-    required bool snapToGrid,
-    required double gridSize,
-  }) {
+/// Widget individual tombol kustom dengan penanganan pulsa minimum untuk mode momentary
+class _CustomButtonItemWidget extends StatefulWidget {
+  final CustomButtonModel button;
+  final bool isEditing;
+  final bool isToggledOn;
+  final double opacity;
+  final double btnWidth;
+  final double btnHeight;
+  final double canvasWidth;
+  final double canvasHeight;
+  final bool snapToGrid;
+  final double gridSize;
+  final CustomButtonService service;
+  final VoidCallback onEdit;
+  final void Function(int vjoyButton, bool isPressed) onButtonStateChanged;
+
+  const _CustomButtonItemWidget({
+    super.key,
+    required this.button,
+    required this.isEditing,
+    required this.isToggledOn,
+    required this.opacity,
+    required this.btnWidth,
+    required this.btnHeight,
+    required this.canvasWidth,
+    required this.canvasHeight,
+    required this.snapToGrid,
+    required this.gridSize,
+    required this.service,
+    required this.onEdit,
+    required this.onButtonStateChanged,
+  });
+
+  @override
+  State<_CustomButtonItemWidget> createState() => _CustomButtonItemWidgetState();
+}
+
+class _CustomButtonItemWidgetState extends State<_CustomButtonItemWidget> {
+  bool _isMomentaryActive = false;
+  DateTime? _touchDownTime;
+  Timer? _releaseTimer;
+
+  @override
+  void dispose() {
+    _releaseTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onMomentaryDown() {
+    _releaseTimer?.cancel();
+    _touchDownTime = DateTime.now();
+    setState(() {
+      _isMomentaryActive = true;
+    });
+    widget.onButtonStateChanged(widget.button.vjoyButton, true);
+    HapticFeedback.lightImpact();
+  }
+
+  void _onMomentaryUp() {
+    final elapsedMs = _touchDownTime == null
+        ? 150
+        : DateTime.now().difference(_touchDownTime!).inMilliseconds;
+    final remainingMs = (150 - elapsedMs).clamp(0, 150);
+
+    _releaseTimer?.cancel();
+    if (remainingMs > 0) {
+      _releaseTimer = Timer(Duration(milliseconds: remainingMs), () {
+        if (mounted) {
+          setState(() {
+            _isMomentaryActive = false;
+          });
+        }
+        widget.onButtonStateChanged(widget.button.vjoyButton, false);
+      });
+    } else {
+      if (mounted) {
+        setState(() {
+          _isMomentaryActive = false;
+        });
+      }
+      widget.onButtonStateChanged(widget.button.vjoyButton, false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final button = widget.button;
     final color = button.color;
+    final bool isActive = button.isToggle ? widget.isToggledOn : _isMomentaryActive;
 
     Widget buttonContent = Opacity(
-      opacity: opacity.clamp(0.2, 1.0),
+      opacity: widget.opacity.clamp(0.2, 1.0),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        width: btnWidth,
-        height: btnHeight,
+        duration: const Duration(milliseconds: 100),
+        width: widget.btnWidth,
+        height: widget.btnHeight,
         decoration: BoxDecoration(
-          color: isToggledOn
+          color: isActive
               ? color.withValues(alpha: 0.35)
-              : (isEditing ? const Color(0xFF1B2836) : const Color(0xFF18222D)),
+              : (widget.isEditing ? const Color(0xFF1B2836) : const Color(0xFF18222D)),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isEditing
+            color: widget.isEditing
                 ? const Color(0xFF00E5FF)
-                : (isToggledOn ? color : const Color(0xFF2E4052)),
-            width: isEditing || isToggledOn ? 1.8 : 1.0,
+                : (isActive ? color : const Color(0xFF2E4052)),
+            width: widget.isEditing || isActive ? 1.8 : 1.0,
           ),
-          boxShadow: isToggledOn
+          boxShadow: isActive
               ? [
                   BoxShadow(
                     color: color.withValues(alpha: 0.6),
@@ -323,7 +405,7 @@ class DynamicButtonLayer extends StatelessWidget {
                     spreadRadius: 1,
                   ),
                 ]
-              : (isEditing
+              : (widget.isEditing
                   ? [
                       BoxShadow(
                         color: const Color(0xFF00E5FF).withValues(alpha: 0.25),
@@ -337,21 +419,23 @@ class DynamicButtonLayer extends StatelessWidget {
           children: [
             Icon(
               button.iconData,
-              size: btnWidth * 0.38,
-              color: isToggledOn ? color : (isEditing ? const Color(0xFF00E5FF) : const Color(0xFF8FA3B8)),
+              size: widget.btnWidth * 0.38,
+              color: isActive
+                  ? color
+                  : (widget.isEditing ? const Color(0xFF00E5FF) : const Color(0xFF8FA3B8)),
             ),
             const SizedBox(height: 2),
             Text(
               button.label,
               style: TextStyle(
-                color: isToggledOn ? Colors.white : const Color(0xFFBAC7D5),
-                fontSize: (btnWidth * 0.16).clamp(8.0, 11.0),
+                color: isActive ? Colors.white : const Color(0xFFBAC7D5),
+                fontSize: (widget.btnWidth * 0.16).clamp(8.0, 11.0),
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.4,
               ),
               overflow: TextOverflow.ellipsis,
             ),
-            if (isEditing)
+            if (widget.isEditing)
               Text(
                 'vJ:${button.vjoyButton}',
                 style: const TextStyle(
@@ -366,55 +450,42 @@ class DynamicButtonLayer extends StatelessWidget {
       ),
     );
 
-    if (isEditing) {
-      // Gesture Drag & Drop saat Edit Mode
+    if (widget.isEditing) {
       return GestureDetector(
-        onTap: () => _openEditDialog(context, button),
+        onTap: widget.onEdit,
         onPanUpdate: (details) {
-          double newPixelX = (button.normalizedX * canvasWidth) + details.delta.dx;
-          double newPixelY = (button.normalizedY * canvasHeight) + details.delta.dy;
+          double newPixelX = (button.normalizedX * widget.canvasWidth) + details.delta.dx;
+          double newPixelY = (button.normalizedY * widget.canvasHeight) + details.delta.dy;
 
-          if (snapToGrid && gridSize > 0) {
-            newPixelX = (newPixelX / gridSize).round() * gridSize;
-            newPixelY = (newPixelY / gridSize).round() * gridSize;
+          if (widget.snapToGrid && widget.gridSize > 0) {
+            newPixelX = (newPixelX / widget.gridSize).round() * widget.gridSize;
+            newPixelY = (newPixelY / widget.gridSize).round() * widget.gridSize;
           }
 
-          final double normX = (newPixelX / canvasWidth).clamp(0.05, 0.95);
-          final double normY = (newPixelY / canvasHeight).clamp(0.08, 0.92);
+          final double normX = (newPixelX / widget.canvasWidth).clamp(0.05, 0.95);
+          final double normY = (newPixelY / widget.canvasHeight).clamp(0.08, 0.92);
 
-          _service.updateButtonPosition(button.id, normX, normY);
+          widget.service.updateButtonPosition(button.id, normX, normY);
         },
         child: buttonContent,
       );
     }
 
-    // Interaksi Tekan saat Play Mode
     if (button.isToggle) {
       return GestureDetector(
         onTap: () {
           HapticFeedback.mediumImpact();
-          _service.toggleButtonState(button.vjoyButton);
-          final newState = _service.isButtonToggled(button.vjoyButton);
-          onButtonStateChanged(button.vjoyButton, newState);
+          widget.service.toggleButtonState(button.vjoyButton);
+          final newState = widget.service.isButtonToggled(button.vjoyButton);
+          widget.onButtonStateChanged(button.vjoyButton, newState);
         },
         child: buttonContent,
       );
     } else {
-      // Mode Momentary (Aktif saat ditekan, lepas saat diangkat)
       return GestureDetector(
-        onTapDown: (_) {
-          HapticFeedback.lightImpact();
-          _service.toggleButtonState(button.vjoyButton);
-          onButtonStateChanged(button.vjoyButton, true);
-        },
-        onTapUp: (_) {
-          _service.toggleButtonState(button.vjoyButton);
-          onButtonStateChanged(button.vjoyButton, false);
-        },
-        onTapCancel: () {
-          _service.toggleButtonState(button.vjoyButton);
-          onButtonStateChanged(button.vjoyButton, false);
-        },
+        onTapDown: (_) => _onMomentaryDown(),
+        onTapUp: (_) => _onMomentaryUp(),
+        onTapCancel: () => _onMomentaryUp(),
         child: buttonContent,
       );
     }

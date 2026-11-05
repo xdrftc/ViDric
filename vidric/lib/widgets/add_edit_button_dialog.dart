@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/custom_button_model.dart';
+import '../services/custom_button_service.dart';
 
 /// Dialog Penambahan & Modifikasi Tombol Kustom Bebas (*Add/Edit Button Dialog*).
 class AddEditButtonDialog extends StatefulWidget {
@@ -50,14 +51,28 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
     0xFF90A4AE, // Silver
   ];
 
+  static int _findNextAvailableVjoy() {
+    final used = CustomButtonService.instance.buttons
+        .map((b) => b.vjoyButton)
+        .toSet()
+      ..addAll({7, 9, 10, 11}); // Klakson (7), Handbrake (9), Upshift (10), Downshift (11)
+    for (int i = 12; i <= 32; i++) {
+      if (!used.contains(i)) return i;
+    }
+    for (int i = 1; i <= 32; i++) {
+      if (!used.contains(i)) return i;
+    }
+    return 15;
+  }
+
   @override
   void initState() {
     super.initState();
     final init = widget.initialButton;
     _labelController = TextEditingController(text: init?.label ?? 'CUSTOM');
-    _selectedVjoy = init?.vjoyButton ?? 1;
-    _selectedTriggerMode = init?.triggerMode ?? ButtonTriggerMode.toggle;
-    _selectedIconKey = init?.iconKey ?? 'lightbulb';
+    _selectedVjoy = init?.vjoyButton ?? _findNextAvailableVjoy();
+    _selectedTriggerMode = init?.triggerMode ?? ButtonTriggerMode.momentary;
+    _selectedIconKey = init?.iconKey ?? (init == null ? 'star' : 'lightbulb');
     _selectedColor = init?.colorValue ?? 0xFF00E5FF;
   }
 
@@ -163,17 +178,17 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _buildPresetChip('💡 Lampu', 'LIGHTS', 1, ButtonTriggerMode.toggle, 'lightbulb', 0xFF00E5FF),
+                          _buildPresetChip('💡 Lampu', 'LIGHTS', 12, ButtonTriggerMode.toggle, 'lightbulb', 0xFF00E5FF),
                           const SizedBox(width: 6),
-                          _buildPresetChip('⚠️ Hazard', 'HAZARD', 2, ButtonTriggerMode.toggle, 'warning', 0xFFFFB300),
+                          _buildPresetChip('⚠️ Hazard', 'HAZARD', 13, ButtonTriggerMode.toggle, 'warning', 0xFFFFB300),
                           const SizedBox(width: 6),
-                          _buildPresetChip('🌧️ Wiper', 'WIPER', 5, ButtonTriggerMode.toggle, 'water_drop', 0xFF00E676),
+                          _buildPresetChip('🌧️ Wiper', 'WIPER', 14, ButtonTriggerMode.toggle, 'water_drop', 0xFF00E676),
                           const SizedBox(width: 6),
-                          _buildPresetChip('⚡ Engine', 'IGNITION', 6, ButtonTriggerMode.momentary, 'power', 0xFFFF1744),
+                          _buildPresetChip('⚡ Engine', 'IGNITION', 15, ButtonTriggerMode.momentary, 'power', 0xFFFF1744),
                           const SizedBox(width: 6),
-                          _buildPresetChip('🔒 Diff Lock', 'DIFF LOCK', 8, ButtonTriggerMode.toggle, 'lock', 0xFFB388FF),
+                          _buildPresetChip('🔒 Diff Lock', 'DIFF LOCK', 16, ButtonTriggerMode.toggle, 'lock', 0xFFB388FF),
                           const SizedBox(width: 6),
-                          _buildPresetChip('🔦 High Beam', 'HIGH BEAM', 19, ButtonTriggerMode.momentary, 'flash', 0xFF00E5FF),
+                          _buildPresetChip('🔦 High Beam', 'HIGH BEAM', 17, ButtonTriggerMode.momentary, 'flash', 0xFF00E5FF),
                         ],
                       ),
                     ),

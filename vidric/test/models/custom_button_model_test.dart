@@ -97,8 +97,8 @@ void main() {
       expect(profile.elementPositions.containsKey('gas'), true);
 
       final vjoyButtons = profile.buttons.map((b) => b.vjoyButton).toList();
-      expect(vjoyButtons, contains(1)); // LIGHTS
-      expect(vjoyButtons, contains(2)); // HAZARD
+      expect(vjoyButtons, contains(12)); // LIGHTS
+      expect(vjoyButtons, contains(13)); // HAZARD
     });
 
     test('serializes and deserializes LayoutProfile JSON', () {

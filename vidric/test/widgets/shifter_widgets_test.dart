@@ -70,6 +70,14 @@ void main() {
 
       expect(activeGear, 'R');
       expect(triggeredVjoy, 11);
+
+      // Tap SHIFT DOWN when already at R -> Must still pulse vJoy Button 11!
+      triggeredVjoy = null;
+      await tester.tap(find.text('SHIFT DOWN'));
+      await tester.pumpAndSettle();
+
+      expect(activeGear, 'R');
+      expect(triggeredVjoy, 11);
     });
   });
 }

@@ -28,7 +28,9 @@ class SequentialShifterWidget extends StatefulWidget {
 }
 
 class _SequentialShifterWidgetState extends State<SequentialShifterWidget> {
-  static const List<String> _gearSequence = ['R', 'N', '1', '2', '3', '4', '5', '6'];
+  static const List<String> _gearSequence = [
+    'R', 'N', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'
+  ];
 
   bool _isUpshiftPressed = false;
   bool _isDownshiftPressed = false;
@@ -42,22 +44,24 @@ class _SequentialShifterWidgetState extends State<SequentialShifterWidget> {
 
   void _upshift() {
     final currentIndex = _gearSequence.indexOf(widget.activeGear);
-    if (currentIndex < _gearSequence.length - 1) {
-      final nextGear = _gearSequence[currentIndex + 1];
-      _triggerShift(nextGear, 10, isUpshift: true);
+    final String nextGear;
+    if (currentIndex != -1 && currentIndex < _gearSequence.length - 1) {
+      nextGear = _gearSequence[currentIndex + 1];
     } else {
-      HapticFeedback.heavyImpact();
+      nextGear = widget.activeGear;
     }
+    _triggerShift(nextGear, 10, isUpshift: true);
   }
 
   void _downshift() {
     final currentIndex = _gearSequence.indexOf(widget.activeGear);
-    if (currentIndex > 0) {
-      final prevGear = _gearSequence[currentIndex - 1];
-      _triggerShift(prevGear, 11, isUpshift: false);
+    final String prevGear;
+    if (currentIndex != -1 && currentIndex > 0) {
+      prevGear = _gearSequence[currentIndex - 1];
     } else {
-      HapticFeedback.heavyImpact();
+      prevGear = widget.activeGear;
     }
+    _triggerShift(prevGear, 11, isUpshift: false);
   }
 
   void _triggerShift(String targetGear, int vjoyPulseBtn, {required bool isUpshift}) {
@@ -73,7 +77,7 @@ class _SequentialShifterWidgetState extends State<SequentialShifterWidget> {
     widget.onShift(targetGear, vjoyPulseBtn);
 
     _pulseTimer?.cancel();
-    _pulseTimer = Timer(const Duration(milliseconds: 140), () {
+    _pulseTimer = Timer(const Duration(milliseconds: 200), () {
       if (mounted) {
         setState(() {
           _isUpshiftPressed = false;
@@ -120,9 +124,9 @@ class _SequentialShifterWidgetState extends State<SequentialShifterWidget> {
             flex: 4,
             child: Material(
               color: Colors.transparent,
-              child: InkWell(
-                onTap: _upshift,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (_) => _upshift(),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 100),
                   decoration: BoxDecoration(
@@ -216,9 +220,9 @@ class _SequentialShifterWidgetState extends State<SequentialShifterWidget> {
             flex: 4,
             child: Material(
               color: Colors.transparent,
-              child: InkWell(
-                onTap: _downshift,
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (_) => _downshift(),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 100),
                   decoration: BoxDecoration(

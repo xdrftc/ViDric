@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/app_settings.dart';
@@ -73,8 +74,11 @@ class _ControllerScreenState extends State<ControllerScreen> {
     UdpService.instance.packetProvider = buildCurrentPacket;
   }
 
+  Timer? _shifterPulseTimer;
+
   @override
   void dispose() {
+    _shifterPulseTimer?.cancel();
     SettingsService.instance.settings.removeListener(_onSettingsUpdated);
     TiltSensorService.instance.telemetry.removeListener(_onTiltTelemetry);
     TiltSensorService.instance.stopListening();
@@ -188,11 +192,12 @@ class _ControllerScreenState extends State<ControllerScreen> {
   }
 
   void _onSequentialShift(String newGear, int pulseVjoyBtn) {
+    _shifterPulseTimer?.cancel();
     setState(() {
       _activeGear = newGear;
       _activeButtons.add(pulseVjoyBtn);
     });
-    Future.delayed(const Duration(milliseconds: 140), () {
+    _shifterPulseTimer = Timer(const Duration(milliseconds: 200), () {
       if (mounted) {
         setState(() {
           _activeButtons.remove(pulseVjoyBtn);

@@ -85,7 +85,7 @@ void main() {
       expect(service.current.status, equals(ConnectionStatus.disconnected));
       expect(service.current.packetsPerSecond, equals(0.0));
       expect(service.isConnected, isFalse);
-      expect(service.current.targetRateHz, equals(100));
+      expect(service.current.targetRateHz, equals(120));
       expect(service.current.isBinary, isTrue);
     });
 

@@ -2800,7 +2800,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 4),
               const Text(
-                '- Transmisi: Wi-Fi UDP Port 5005 (100 Hz, Latensi < 8 ms) & Bluetooth Serial\n- Driver PC: vJoy Virtual Joystick (32 Tombol, 8 Axis, POV Hat + FFB)\n- Lisensi: Open Source MIT License',
+                '- Transmisi: Wi-Fi UDP Port 5005 (120 Hz, Latensi < 8 ms) & Bluetooth Serial\n- Driver PC: vJoy Virtual Joystick (32 Tombol, 8 Axis, POV Hat + FFB)\n- Lisensi: Open Source MIT License',
                 style: TextStyle(
                   color: Color(0xFF8B9FB3),
                   fontSize: 12,

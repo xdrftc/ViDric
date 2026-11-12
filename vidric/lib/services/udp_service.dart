@@ -36,7 +36,7 @@ class NetworkMetrics {
     this.packetsSent = 0,
     this.packetsPerSecond = 0.0,
     this.latencyMs = 0,
-    this.targetRateHz = 100,
+    this.targetRateHz = 120,
     this.isBinary = true,
     this.errorMessage,
   });
@@ -311,7 +311,7 @@ class UdpService {
   void _startTransmissionTimer() {
     _transmissionTimer?.cancel();
     final int hz = SettingsService.instance.current.transmissionRateHz;
-    final int targetHz = (hz > 0) ? hz : 100;
+    final int targetHz = (hz > 0) ? hz : 120;
     final int intervalMicros = (1000000 / targetHz).round();
 
     _transmissionTimer = Timer.periodic(

@@ -73,7 +73,7 @@ void main() {
     expect(find.text('SETTINGS'), findsOneWidget);
     expect(find.text('PENGATURAN KONEKSI WI-FI UDP'), findsOneWidget);
     expect(find.text('ALAMAT IP SERVER PC:'), findsOneWidget);
-    expect(find.text('HUBUNGKAN KE PC COMPANION (100 HZ)'), findsOneWidget);
+    expect(find.text('HUBUNGKAN KE PC COMPANION (120 HZ)'), findsOneWidget);
 
     // Tap KEMBALI to return to ControllerScreen
     await tester.tap(find.text('KEMBALI'));

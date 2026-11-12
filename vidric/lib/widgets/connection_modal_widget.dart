@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../services/udp_service.dart';
 import 'qr_scanner_dialog.dart';
 
@@ -32,7 +33,9 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
   void initState() {
     super.initState();
     _ipController = TextEditingController(text: _udpService.targetIp);
-    _portController = TextEditingController(text: _udpService.targetPort.toString());
+    _portController = TextEditingController(
+      text: _udpService.targetPort.toString(),
+    );
   }
 
   @override
@@ -147,7 +150,9 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                       height: 9,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isConnected ? const Color(0xFF00E676) : const Color(0xFFFF1744),
+                        color: isConnected
+                            ? const Color(0xFF00E676)
+                            : const Color(0xFFFF1744),
                         boxShadow: isConnected
                             ? [
                                 const BoxShadow(
@@ -174,7 +179,11 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close, color: Color(0xFF8B9FB3), size: 18),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Color(0xFF8B9FB3),
+                        size: 18,
+                      ),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                     ),
@@ -193,7 +202,11 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                         children: [
                           const Text(
                             'ALAMAT IP SERVER PC:',
-                            style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: Color(0xFF8B9FB3),
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Container(
@@ -202,15 +215,24 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                             decoration: BoxDecoration(
                               color: const Color(0xFF16212D),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFF26394D)),
+                              border: Border.all(
+                                color: const Color(0xFF26394D),
+                              ),
                             ),
                             child: TextField(
                               controller: _ipController,
-                              style: const TextStyle(color: Color(0xFF00E5FF), fontFamily: 'monospace', fontSize: 12),
+                              style: const TextStyle(
+                                color: Color(0xFF00E5FF),
+                                fontFamily: 'monospace',
+                                fontSize: 12,
+                              ),
                               decoration: const InputDecoration(
                                 border: InputBorder.none,
                                 hintText: 'Contoh: 192.168.1.10',
-                                hintStyle: TextStyle(color: Color(0xFF486178), fontSize: 11),
+                                hintStyle: TextStyle(
+                                  color: Color(0xFF486178),
+                                  fontSize: 11,
+                                ),
                                 isDense: true,
                               ),
                             ),
@@ -228,7 +250,11 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                         children: [
                           const Text(
                             'PORT UDP:',
-                            style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: Color(0xFF8B9FB3),
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Container(
@@ -237,12 +263,18 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                             decoration: BoxDecoration(
                               color: const Color(0xFF16212D),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFF26394D)),
+                              border: Border.all(
+                                color: const Color(0xFF26394D),
+                              ),
                             ),
                             child: TextField(
                               controller: _portController,
                               keyboardType: TextInputType.number,
-                              style: const TextStyle(color: Color(0xFF00E5FF), fontFamily: 'monospace', fontSize: 12),
+                              style: const TextStyle(
+                                color: Color(0xFF00E5FF),
+                                fontFamily: 'monospace',
+                                fontSize: 12,
+                              ),
                               decoration: const InputDecoration(
                                 border: InputBorder.none,
                                 isDense: true,
@@ -271,7 +303,11 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.qr_code_scanner, color: Color(0xFF00E5FF), size: 16),
+                              Icon(
+                                Icons.qr_code_scanner,
+                                color: Color(0xFF00E5FF),
+                                size: 16,
+                              ),
                               SizedBox(width: 6),
                               Text(
                                 'SCAN QR',
@@ -301,16 +337,30 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                           ? const SizedBox(
                               width: 12,
                               height: 12,
-                              child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFF00E5FF)),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.5,
+                                color: Color(0xFF00E5FF),
+                              ),
                             )
-                          : const Icon(Icons.network_check, size: 14, color: Color(0xFF7E93A8)),
+                          : const Icon(
+                              Icons.network_check,
+                              size: 14,
+                              color: Color(0xFF7E93A8),
+                            ),
                       label: const Text(
                         'TEST PING',
-                        style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 10, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Color(0xFFD4E0EC),
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFF26394D)),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -319,7 +369,9 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                         child: Text(
                           _pingResult!,
                           style: TextStyle(
-                            color: _pingSuccess ? const Color(0xFF00E676) : const Color(0xFFFFB300),
+                            color: _pingSuccess
+                                ? const Color(0xFF00E676)
+                                : const Color(0xFFFFB300),
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),
@@ -329,12 +381,19 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                 ),
 
                 const SizedBox(height: 16),
-                const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFF1E2C3A),
+                ),
                 const SizedBox(height: 14),
 
                 // Kartu Metrik Transmisi Live (50 Hz, Latensi, Paket)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF141E28),
                     borderRadius: BorderRadius.circular(8),
@@ -348,7 +407,9 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                         _buildMetricCol(
                           'STATUS KONEKSI',
                           metrics.status.name.toUpperCase(),
-                          isConnected ? const Color(0xFF00E676) : const Color(0xFFFF1744),
+                          isConnected
+                              ? const Color(0xFF00E676)
+                              : const Color(0xFFFF1744),
                         ),
                         const SizedBox(width: 16),
                         _buildMetricCol(
@@ -384,7 +445,13 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                     children: [
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('TUTUP', style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 11)),
+                        child: const Text(
+                          'TUTUP',
+                          style: TextStyle(
+                            color: Color(0xFF8B9FB3),
+                            fontSize: 11,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 10),
                       ElevatedButton.icon(
@@ -392,21 +459,32 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                         icon: Icon(
                           isConnected ? Icons.link_off : Icons.link,
                           size: 16,
-                          color: isConnected ? Colors.white : const Color(0xFF0E141B),
+                          color: isConnected
+                              ? Colors.white
+                              : const Color(0xFF0E141B),
                         ),
                         label: Text(
-                          isConnected ? 'PUTUSKAN KONEKSI' : 'HUBUNGKAN KE PC (100 HZ)',
+                          isConnected ? 'PUTUSKAN KONEKSI' : 'HUBUNGKAN KE PC',
                           style: TextStyle(
-                            color: isConnected ? Colors.white : const Color(0xFF0E141B),
+                            color: isConnected
+                                ? Colors.white
+                                : const Color(0xFF0E141B),
                             fontSize: 11,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.8,
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: isConnected ? const Color(0xFFB71C1C) : const Color(0xFF00E5FF),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          backgroundColor: isConnected
+                              ? const Color(0xFFB71C1C)
+                              : const Color(0xFF00E5FF),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
                         ),
                       ),
                     ],
@@ -425,7 +503,11 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
       children: [
         Text(
           label,
-          style: const TextStyle(color: Color(0xFF7E93A8), fontSize: 9, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            color: Color(0xFF7E93A8),
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 3),
         Text(

@@ -31,7 +31,7 @@ class AppSettings {
   final bool syncCockpitModeButtons; // Sinkronisasi tombol kustom antara Steer Mode dan Tilt Mode
 
   // Setelan Transmisi & Jaringan (Latency & Rate)
-  final int transmissionRateHz; // Konstan 100 Hz (Optimal Gaming Rate)
+  final int transmissionRateHz; // Konstan 120 Hz (Ultra High Gaming Rate)
   final bool useBinaryProtocol; // True: Paket biner 21-byte, False: JSON
 
   const AppSettings({
@@ -53,7 +53,7 @@ class AppSettings {
     this.buttonOpacity = 0.9,
     this.buttonScale = 1.0,
     this.syncCockpitModeButtons = false,
-    this.transmissionRateHz = 100,
+    this.transmissionRateHz = 120,
     this.useBinaryProtocol = true,
   });
 

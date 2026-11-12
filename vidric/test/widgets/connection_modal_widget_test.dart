@@ -36,7 +36,7 @@ void main() {
       expect(find.text('TEST PING'), findsOneWidget);
       expect(find.text('STATUS KONEKSI'), findsOneWidget);
       expect(find.text('TX RATE (HZ)'), findsOneWidget);
-      expect(find.text('HUBUNGKAN KE PC (50 HZ)'), findsOneWidget);
+      expect(find.text('HUBUNGKAN KE PC (100 HZ)'), findsOneWidget);
     });
 
     testWidgets('allows editing IP address field', (WidgetTester tester) async {

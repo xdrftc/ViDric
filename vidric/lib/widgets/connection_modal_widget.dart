@@ -56,7 +56,14 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
       HapticFeedback.mediumImpact();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✅ QR Code berhasil dipindai: ${_ipController.text}:${_portController.text}'),
+          content: Text(
+            '✅ QR Code berhasil dipindai: ${_ipController.text}:${_portController.text}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           backgroundColor: const Color(0xFF1B2836),
           duration: const Duration(milliseconds: 1200),
         ),
@@ -97,7 +104,14 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
       if (!success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('❌ Gagal terhubung ke IP target. Periksa kembali alamat IP.'),
+            content: Text(
+              '❌ Gagal terhubung ke IP target. Periksa kembali alamat IP.',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             backgroundColor: Color(0xFF8B1E1E),
           ),
         );
@@ -381,7 +395,7 @@ class _ConnectionModalWidgetState extends State<ConnectionModalWidget> {
                           color: isConnected ? Colors.white : const Color(0xFF0E141B),
                         ),
                         label: Text(
-                          isConnected ? 'PUTUSKAN KONEKSI' : 'HUBUNGKAN KE PC (50 HZ)',
+                          isConnected ? 'PUTUSKAN KONEKSI' : 'HUBUNGKAN KE PC (100 HZ)',
                           style: TextStyle(
                             color: isConnected ? Colors.white : const Color(0xFF0E141B),
                             fontSize: 11,

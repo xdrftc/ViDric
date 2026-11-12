@@ -7,6 +7,8 @@ class ControlPacket {
   final double gas; // 0.0 (Idle) to 1.0 (Full Throttle)
   final double brake; // 0.0 (Idle) to 1.0 (Full Brake)
   final double clutch; // 0.0 (Released) to 1.0 (Full Clutch)
+  final double camX; // -1.0 (Look Left) to +1.0 (Look Right)
+  final double camY; // -1.0 (Look Down) to +1.0 (Look Up)
   final List<int> buttons; // Active vJoy button IDs, e.g. [3, 7]
   final int seq; // Sequence counter
 
@@ -16,6 +18,8 @@ class ControlPacket {
     required this.gas,
     required this.brake,
     this.clutch = 0.0,
+    this.camX = 0.0,
+    this.camY = 0.0,
     required this.buttons,
     required this.seq,
   });
@@ -28,6 +32,8 @@ class ControlPacket {
       gas: 0.0,
       brake: 0.0,
       clutch: 0.0,
+      camX: 0.0,
+      camY: 0.0,
       buttons: const <int>[],
       seq: seq,
     );
@@ -41,14 +47,16 @@ class ControlPacket {
       'gas': double.parse(gas.clamp(0.0, 1.0).toStringAsFixed(3)),
       'brake': double.parse(brake.clamp(0.0, 1.0).toStringAsFixed(3)),
       'clutch': double.parse(clutch.clamp(0.0, 1.0).toStringAsFixed(3)),
+      'camX': double.parse(camX.clamp(-1.0, 1.0).toStringAsFixed(3)),
+      'camY': double.parse(camY.clamp(-1.0, 1.0).toStringAsFixed(3)),
       'buttons': List<int>.from(buttons)..sort(),
       'seq': seq,
     };
   }
 
-  /// Serializes telemetry frame into ultra-compact 17-byte binary packet.
+  /// Serializes telemetry frame into ultra-compact 21-byte binary packet.
   ///
-  /// Binary Layout (17 bytes, Little-Endian):
+  /// Binary Layout (21 bytes, Little-Endian):
   /// - [0..1]  : Magic ASCII Header `0x56, 0x44` ('V', 'D') [2B]
   /// - [2..3]  : Sequence Number uint16 [2B]
   /// - [4..5]  : Steering int16 (-32768 s/d 32767) [2B]
@@ -57,8 +65,10 @@ class ControlPacket {
   /// - [10..11]: Clutch uint16 (0 s/d 65535) [2B]
   /// - [12]    : Mode flag uint8 (0: steeringWheel, 1: tilt, 2: failsafe) [1B]
   /// - [13..16]: Buttons bitmask uint32 (Bit 0..31 -> Button 1..32) [4B]
+  /// - [17..18]: Camera X int16 (-32768 s/d 32767) [2B]
+  /// - [19..20]: Camera Y int16 (-32768 s/d 32767) [2B]
   Uint8List toBinaryPacket() {
-    final byteData = ByteData(17);
+    final byteData = ByteData(21);
 
     // Magic Header 'VD'
     byteData.setUint8(0, 0x56);
@@ -99,10 +109,17 @@ class ControlPacket {
     }
     byteData.setUint32(13, mask, Endian.little);
 
+    // Camera Free Look Axes (RX, RY)
+    final int camXInt = (camX.clamp(-1.0, 1.0) * 32767.0).round().clamp(-32768, 32767);
+    byteData.setInt16(17, camXInt, Endian.little);
+
+    final int camYInt = (camY.clamp(-1.0, 1.0) * 32767.0).round().clamp(-32768, 32767);
+    byteData.setInt16(19, camYInt, Endian.little);
+
     return byteData.buffer.asUint8List();
   }
 
-  /// Deserializes 17-byte binary packet back into ControlPacket.
+  /// Deserializes binary packet (17-byte legacy or 21-byte with camera) back into ControlPacket.
   factory ControlPacket.fromBinaryPacket(Uint8List bytes) {
     if (bytes.length < 17) {
       throw const FormatException('Panjang paket biner minimal 17 byte');
@@ -119,6 +136,15 @@ class ControlPacket {
     final int rawClutch = byteData.getUint16(10, Endian.little);
     final int modeFlag = byteData.getUint8(12);
     final int buttonsMask = byteData.getUint32(13, Endian.little);
+
+    double decodedCamX = 0.0;
+    double decodedCamY = 0.0;
+    if (bytes.length >= 21) {
+      final int rawCamX = byteData.getInt16(17, Endian.little);
+      final int rawCamY = byteData.getInt16(19, Endian.little);
+      decodedCamX = (rawCamX / 32767.0).clamp(-1.0, 1.0);
+      decodedCamY = (rawCamY / 32767.0).clamp(-1.0, 1.0);
+    }
 
     final buttons = <int>[];
     for (int i = 0; i < 32; i++) {
@@ -140,6 +166,8 @@ class ControlPacket {
       gas: (rawGas / 65535.0).clamp(0.0, 1.0),
       brake: (rawBrake / 65535.0).clamp(0.0, 1.0),
       clutch: (rawClutch / 65535.0).clamp(0.0, 1.0),
+      camX: decodedCamX,
+      camY: decodedCamY,
       buttons: buttons,
       seq: seq,
     );
@@ -151,6 +179,8 @@ class ControlPacket {
     double? gas,
     double? brake,
     double? clutch,
+    double? camX,
+    double? camY,
     List<int>? buttons,
     int? seq,
   }) {
@@ -160,6 +190,8 @@ class ControlPacket {
       gas: gas ?? this.gas,
       brake: brake ?? this.brake,
       clutch: clutch ?? this.clutch,
+      camX: camX ?? this.camX,
+      camY: camY ?? this.camY,
       buttons: buttons ?? this.buttons,
       seq: seq ?? this.seq,
     );
@@ -167,7 +199,7 @@ class ControlPacket {
 
   @override
   String toString() {
-    return 'ControlPacket(mode: $mode, steer: $steering, gas: $gas, brake: $brake, clutch: $clutch, btns: $buttons, seq: $seq)';
+    return 'ControlPacket(mode: $mode, steer: $steering, gas: $gas, brake: $brake, clutch: $clutch, cam: ($camX, $camY), btns: $buttons, seq: $seq)';
   }
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vidric/main.dart';
 import 'package:vidric/screens/controller_screen.dart';
+import 'package:vidric/widgets/dpad_widget.dart';
 
 void main() {
   testWidgets('ViDric App smoke test mounts ControllerScreen with wireframe elements', (WidgetTester tester) async {
@@ -27,10 +28,11 @@ void main() {
     expect(find.text('GYRO CAM : ACTIVE'), findsOneWidget);
     expect(find.text('STEER MODE'), findsOneWidget);
 
-    // Verify pedals and nav cluster exist
+    // Verify pedals, gamepad buttons, and D-Pad exist
     expect(find.text('BRAKE'), findsOneWidget);
     expect(find.text('THROTTLE'), findsOneWidget);
-    expect(find.text('ENTER'), findsOneWidget);
+    expect(find.text('A'), findsOneWidget);
+    expect(find.byType(DPadWidget), findsOneWidget);
 
     // Toggle to TILT MODE
     await tester.tap(find.text('STEER MODE'));
@@ -71,7 +73,7 @@ void main() {
     expect(find.text('SETTINGS'), findsOneWidget);
     expect(find.text('PENGATURAN KONEKSI WI-FI UDP'), findsOneWidget);
     expect(find.text('ALAMAT IP SERVER PC:'), findsOneWidget);
-    expect(find.text('HUBUNGKAN KE PC COMPANION (50 HZ)'), findsOneWidget);
+    expect(find.text('HUBUNGKAN KE PC COMPANION (100 HZ)'), findsOneWidget);
 
     // Tap KEMBALI to return to ControllerScreen
     await tester.tap(find.text('KEMBALI'));

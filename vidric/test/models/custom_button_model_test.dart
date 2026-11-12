@@ -62,22 +62,25 @@ void main() {
 
   group('CockpitElementPos Tests', () {
     test('serializes and deserializes CockpitElementPos correctly', () {
-      const pos = CockpitElementPos(normalizedX: 0.25, normalizedY: 0.65);
+      const pos = CockpitElementPos(normalizedX: 0.25, normalizedY: 0.65, scale: 1.3);
       final json = pos.toJson();
       expect(json['x'], 0.25);
       expect(json['y'], 0.65);
+      expect(json['scale'], 1.3);
 
       final restored = CockpitElementPos.fromJson(json);
       expect(restored, equals(pos));
       expect(restored.normalizedX, 0.25);
       expect(restored.normalizedY, 0.65);
+      expect(restored.scale, 1.3);
     });
 
-    test('copyWith updates specified coordinates', () {
+    test('copyWith updates specified coordinates and scale', () {
       const pos = CockpitElementPos(normalizedX: 0.2, normalizedY: 0.4);
-      final updated = pos.copyWith(normalizedX: 0.8);
+      final updated = pos.copyWith(normalizedX: 0.8, scale: 1.5);
       expect(updated.normalizedX, 0.8);
       expect(updated.normalizedY, 0.4);
+      expect(updated.scale, 1.5);
     });
   });
 
@@ -87,9 +90,10 @@ void main() {
       expect(profile.id, 'default');
       expect(profile.name, 'Default Cockpit');
       expect(profile.snapToGrid, true);
-      expect(profile.buttons.length, greaterThanOrEqualTo(3));
+      expect(profile.buttons.length, greaterThanOrEqualTo(5));
       expect(profile.elementPositions, isNotEmpty);
       expect(profile.elementPositions.containsKey('steering'), true);
+      expect(profile.elementPositions.containsKey('dpad'), true);
       expect(profile.elementPositions.containsKey('navCluster'), true);
       expect(profile.elementPositions.containsKey('shifter'), true);
       expect(profile.elementPositions.containsKey('handbrake'), true);
@@ -97,6 +101,8 @@ void main() {
       expect(profile.elementPositions.containsKey('gas'), true);
 
       final vjoyButtons = profile.buttons.map((b) => b.vjoyButton).toList();
+      expect(vjoyButtons, contains(15)); // SEN-L
+      expect(vjoyButtons, contains(16)); // SEN-R
       expect(vjoyButtons, contains(12)); // LIGHTS
       expect(vjoyButtons, contains(13)); // HAZARD
     });
@@ -116,6 +122,24 @@ void main() {
       expect(restored.buttons.length, profile.buttons.length);
       expect(restored.elementPositions.length, profile.elementPositions.length);
       expect(restored.elementPositions['steering'], profile.elementPositions['steering']);
+    });
+
+    test('defaultTiltProfile provides synchronized element positions tailored for tilt mode', () {
+      final tiltProfile = LayoutProfile.defaultTiltProfile();
+      expect(tiltProfile.id, 'default_tilt');
+      expect(tiltProfile.elementPositions.containsKey('horizon'), true);
+      expect(tiltProfile.elementPositions.containsKey('shifter'), true);
+      expect(tiltProfile.elementPositions.containsKey('dpad'), true);
+      expect(tiltProfile.elementPositions.containsKey('navCluster'), true);
+      expect(tiltProfile.elementPositions.containsKey('handbrake'), true);
+      expect(tiltProfile.elementPositions.containsKey('brake'), true);
+      expect(tiltProfile.elementPositions.containsKey('gas'), true);
+      expect(tiltProfile.elementPositions.containsKey('cameraJoystick'), true);
+
+      // Verify Tilt Mode default coordinates: Horizon in center, Brake on left (thumb), Gas on right
+      expect(tiltProfile.elementPositions['horizon']!.normalizedX, 0.50);
+      expect(tiltProfile.elementPositions['brake']!.normalizedX, lessThan(0.30));
+      expect(tiltProfile.elementPositions['gas']!.normalizedX, greaterThan(0.80));
     });
   });
 }

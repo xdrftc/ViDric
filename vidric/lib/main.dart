@@ -29,6 +29,15 @@ class ViDricApp extends StatelessWidget {
           secondary: Color(0xFF00E676),
           surface: Color(0xFF131722),
         ),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: Color(0xFF1B2836),
+          contentTextStyle: TextStyle(
+            color: Colors.white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
       ),
       home: const ControllerScreen(),
     );

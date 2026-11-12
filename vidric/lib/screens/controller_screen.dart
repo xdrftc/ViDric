@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../models/app_settings.dart';
 import '../models/control_packet.dart';
 import '../models/layout_profile.dart';
@@ -11,15 +13,14 @@ import '../services/udp_service.dart';
 import '../widgets/steering_wheel_widget.dart';
 import '../widgets/analog_pedal_widget.dart';
 import '../widgets/nav_cluster_widget.dart';
+import '../widgets/dpad_widget.dart';
+import '../widgets/camera_joystick_widget.dart';
 import '../widgets/artificial_horizon_gauge_widget.dart';
 import '../widgets/dynamic_button_layer.dart';
 import '../widgets/sequential_shifter_widget.dart';
 import 'settings_screen.dart';
 
-enum CockpitMode {
-  steeringWheel,
-  tilt,
-}
+enum CockpitMode { steeringWheel, tilt }
 
 /// Main Cockpit Controller Screen (Landscape Locked).
 ///
@@ -28,7 +29,7 @@ enum CockpitMode {
 ///   - Top Left: [MENU], [MAP], [CAMERA]
 ///   - Top Right: GYRO CAM : ACTIVE, (O) Recenter Camera, [*] Settings
 ///   - Left: SteeringWheelWidget (custom image asset, atan2 rotation, damped spring, center horn)
-///   - Center Bottom: NavClusterWidget (< ENTER > / 1 2 3)
+///   - Center Bottom: NavClusterWidget (Gamepad: A, B, X, Y, LB, RB)
 ///   - Center-Right: SequentialShifterWidget (Gears 1-6, N, R) & Handbrake
 ///   - Right Bottom: AnalogPedalWidget for Brake (pedal_rem_tight.png) and Gas (pedal_gas_tight.png)
 /// - TILT MODE:
@@ -53,6 +54,10 @@ class _ControllerScreenState extends State<ControllerScreen> {
   double _gas = 0.0;
   double _brake = 0.0;
   double _clutch = 0.0;
+  double _camX = 0.0;
+  double _camY = 0.0;
+  bool _isJoystickInteracting = false;
+  DateTime? _gyroCamPressStartTime;
   bool _isHandbrakeActive = false;
   String _activeGear = 'N';
   final Set<int> _activeButtons = <int>{};
@@ -69,7 +74,10 @@ class _ControllerScreenState extends State<ControllerScreen> {
     SettingsService.instance.settings.addListener(_onSettingsUpdated);
     TiltSensorService.instance.telemetry.addListener(_onTiltTelemetry);
     TiltSensorService.instance.startListening();
-    CustomButtonService.instance.init();
+    CustomButtonService.instance.init(
+      initialCockpitMode: SettingsService.instance.current.cockpitMode,
+      syncButtons: SettingsService.instance.current.syncCockpitModeButtons,
+    );
     UdpService.instance.init();
     UdpService.instance.packetProvider = buildCurrentPacket;
   }
@@ -86,13 +94,34 @@ class _ControllerScreenState extends State<ControllerScreen> {
     super.dispose();
   }
 
+  DateTime _lastTiltUiUpdate = DateTime.fromMillisecondsSinceEpoch(0);
+
   void _onTiltTelemetry() {
-    if (_activeMode == CockpitMode.tilt && mounted) {
-      final t = TiltSensorService.instance.current;
-      setState(() {
-        _steering = t.normalizedSteering;
-        _steeringAngleDeg = t.filteredAngleDeg;
-      });
+    if (!mounted) return;
+    final t = TiltSensorService.instance.current;
+
+    // 1. Selalu perbarui state telemetri secara instan tanpa menunggu frame UI
+    // agar soket transmisi UDP mendapatkan data real-time ultra-low latency
+    if (_activeMode == CockpitMode.tilt) {
+      _steering = t.normalizedSteering;
+      _steeringAngleDeg = t.filteredAngleDeg;
+    }
+
+    if (t.isGyroCamActive && !_isJoystickInteracting) {
+      _camX = t.gyroCamX;
+      _camY = t.gyroCamY;
+    } else if (!t.isGyroCamActive &&
+        !_isJoystickInteracting &&
+        (_camX != 0.0 || _camY != 0.0)) {
+      _camX = 0.0;
+      _camY = 0.0;
+    }
+
+    // 2. Throttle setState() ke 60 FPS (16ms) agar UI tidak drop frame / patah-patah
+    final now = DateTime.now();
+    if (now.difference(_lastTiltUiUpdate).inMilliseconds >= 16) {
+      _lastTiltUiUpdate = now;
+      setState(() {});
     }
   }
 
@@ -164,13 +193,25 @@ class _ControllerScreenState extends State<ControllerScreen> {
   void _recenterZero() {
     HapticFeedback.heavyImpact();
     TiltSensorService.instance.recenterZero();
+    TiltSensorService.instance.recenterGyroCam();
     setState(() {
       _steering = 0.0;
       _steeringAngleDeg = 0.0;
+      if (!TiltSensorService.instance.isGyroCamActive && !_isJoystickInteracting) {
+        _camX = 0.0;
+        _camY = 0.0;
+      }
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('🎯 Recenter Zero: Posisi sudut netral berhasil dikalibrasi (0.0°).'),
+        content: Text(
+          '🎯 Recenter Zero: Posisi sudut netral berhasil dikalibrasi (0.0°).',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         duration: Duration(milliseconds: 900),
         backgroundColor: Color(0xFF1B2836),
       ),
@@ -216,14 +257,103 @@ class _ControllerScreenState extends State<ControllerScreen> {
     });
   }
 
+  void _onCameraJoystickChanged(double x, double y) {
+    if (x != 0.0 || y != 0.0) {
+      _isJoystickInteracting = true;
+      _camX = x;
+      _camY = y;
+    } else {
+      _isJoystickInteracting = false;
+      if (TiltSensorService.instance.isGyroCamActive) {
+        final t = TiltSensorService.instance.current;
+        _camX = t.gyroCamX;
+        _camY = t.gyroCamY;
+      } else {
+        _camX = 0.0;
+        _camY = 0.0;
+      }
+    }
+  }
+
+  void _handleGyroCamTapDown() {
+    _gyroCamPressStartTime = DateTime.now();
+    HapticFeedback.selectionClick();
+  }
+
+  void _handleGyroCamTapUp() {
+    final pressDuration = _gyroCamPressStartTime != null
+        ? DateTime.now().difference(_gyroCamPressStartTime!)
+        : Duration.zero;
+
+    if (pressDuration.inMilliseconds > 350) {
+      // Hold / Push-To-Look: saat tombol dilepas, matikan Gyro Cam
+      TiltSensorService.instance.setGyroCamActive(false);
+      HapticFeedback.lightImpact();
+      _showGyroCamToast('Gyro Cam: NONAKTIF');
+    } else {
+      // Tap toggle: beralih ON/OFF
+      final willBeActive = !TiltSensorService.instance.isGyroCamActive;
+      TiltSensorService.instance.setGyroCamActive(willBeActive);
+      HapticFeedback.mediumImpact();
+      _showGyroCamToast(
+        willBeActive
+            ? 'Gyro Cam: AKTIF (Pusat Terkalibrasi)'
+            : 'Gyro Cam: NONAKTIF',
+      );
+    }
+    _gyroCamPressStartTime = null;
+  }
+
+  void _handleGyroCamLongPress() {
+    if (!TiltSensorService.instance.isGyroCamActive) {
+      TiltSensorService.instance.setGyroCamActive(true);
+      HapticFeedback.heavyImpact();
+      _showGyroCamToast('Gyro Cam: AKTIF (Tahan untuk melihat)');
+    } else {
+      TiltSensorService.instance.recenterGyroCam();
+      HapticFeedback.mediumImpact();
+      _showGyroCamToast('Gyro Cam: Recenter Posisi Netral');
+    }
+  }
+
+  void _showGyroCamToast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          msg,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Color(0xFF00E5FF),
+            fontWeight: FontWeight.bold,
+            fontSize: 11,
+          ),
+        ),
+        duration: const Duration(milliseconds: 900),
+        backgroundColor: const Color(0xFF131B24),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.only(bottom: 24, left: 140, right: 140),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: Color(0xFF1E384D)),
+        ),
+      ),
+    );
+  }
+
   ControlPacket buildCurrentPacket() {
     _sequenceNumber++;
     return ControlPacket(
-      mode: _activeMode == CockpitMode.steeringWheel ? 'guiWheel' : 'accelerometer',
+      mode: _activeMode == CockpitMode.steeringWheel
+          ? 'guiWheel'
+          : 'accelerometer',
       steering: _steering,
       gas: _gas,
       brake: _brake,
       clutch: _clutch,
+      camX: _camX,
+      camY: _camY,
       buttons: _activeButtons.toList()..sort(),
       seq: _sequenceNumber,
     );
@@ -238,23 +368,17 @@ class _ControllerScreenState extends State<ControllerScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
           child: Stack(
             children: [
-              // 1. Top Header Controls (Left Action Buttons & Right Status Cluster)
-              Align(
-                alignment: Alignment.topCenter,
-                child: _buildTopHeader(),
-              ),
-
-              // 2. Cockpit Main Layout (Changes depending on Steering vs Tilt Mode)
+              // 1. Cockpit Main Layout (Changes depending on Steering vs Tilt Mode)
               Positioned.fill(
-                top: 48,
+                top: 50,
                 child: _activeMode == CockpitMode.steeringWheel
                     ? _buildSteeringModeLayout()
                     : _buildTiltModeLayout(),
               ),
 
-              // 3. Lapisan Tombol Kustom Dinamis (Dynamic Draggable Button Box)
+              // 2. Lapisan Tombol Kustom Dinamis (Dynamic Draggable Button Box)
               Positioned.fill(
-                top: 48,
+                top: 50,
                 child: ValueListenableBuilder<AppSettings>(
                   valueListenable: SettingsService.instance.settings,
                   builder: (context, settings, _) {
@@ -266,6 +390,10 @@ class _ControllerScreenState extends State<ControllerScreen> {
                   },
                 ),
               ),
+
+              // 3. Top Header Controls (Left Action Buttons & Right Status Cluster)
+              // Ditempatkan paling atas Stack agar tombol MENU, MAP, CAMERA tidak tertutup elemen kokpit
+              Align(alignment: Alignment.topCenter, child: _buildTopHeader()),
             ],
           ),
         ),
@@ -273,35 +401,40 @@ class _ControllerScreenState extends State<ControllerScreen> {
     );
   }
 
-  /// Top Bar matching wireframe: [MENU] [MAP] / [CAMERA] on left, Status & Settings on right.
+  /// Top Bar: [MENU] [MAP] [CAMERA] di kiri, Status & Settings di kanan.
   Widget _buildTopHeader() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Top Left Cluster: [MENU] [MAP] on row 1, [CAMERA] on row 2
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        // Top Left Cluster: [MENU] [MAP] [CAMERA] dalam satu baris horizontal rapi
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildActionButton('MENU', () => _triggerMomentaryButton(20)),
-                const SizedBox(width: 8),
-                _buildActionButton('MAP', () => _triggerMomentaryButton(21)),
-              ],
+            _buildTopActionButton(
+              label: 'MENU',
+              icon: Icons.menu_rounded,
+              buttonId: 20,
             ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildActionButton('CAMERA', () => _triggerMomentaryButton(22)),
-                if (_activeMode == CockpitMode.tilt) ...[
-                  const SizedBox(width: 8),
-                  _buildActionButton('RECENTER', _recenterZero),
-                ],
-              ],
+            const SizedBox(width: 8),
+            _buildTopActionButton(
+              label: 'MAP',
+              icon: Icons.map_rounded,
+              buttonId: 21,
             ),
+            const SizedBox(width: 8),
+            _buildTopActionButton(
+              label: 'CAMERA',
+              icon: Icons.videocam_rounded,
+              buttonId: 22,
+            ),
+            if (_activeMode == CockpitMode.tilt) ...[
+              const SizedBox(width: 8),
+              _buildTopActionButton(
+                label: 'RECENTER',
+                icon: Icons.replay_rounded,
+                onTap: _recenterZero,
+              ),
+            ],
           ],
         ),
 
@@ -315,11 +448,17 @@ class _ControllerScreenState extends State<ControllerScreen> {
             GestureDetector(
               onTap: _toggleCockpitMode,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1C2733),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFF2E3E50), width: 1.2),
+                  border: Border.all(
+                    color: const Color(0xFF2E3E50),
+                    width: 1.2,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -333,7 +472,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      _activeMode == CockpitMode.steeringWheel ? 'STEER MODE' : 'TILT MODE',
+                      _activeMode == CockpitMode.steeringWheel
+                          ? 'STEER MODE'
+                          : 'TILT MODE',
                       style: const TextStyle(
                         color: Color(0xFF00E5FF),
                         fontSize: 10,
@@ -366,12 +507,17 @@ class _ControllerScreenState extends State<ControllerScreen> {
                   },
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF1C2733),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isLive ? const Color(0xFF00E676) : const Color(0xFF2E3E50),
+                        color: isLive
+                            ? const Color(0xFF00E676)
+                            : const Color(0xFF2E3E50),
                         width: 1.2,
                       ),
                     ),
@@ -383,14 +529,18 @@ class _ControllerScreenState extends State<ControllerScreen> {
                           height: 7,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: isLive ? const Color(0xFF00E676) : const Color(0xFFFF1744),
+                            color: isLive
+                                ? const Color(0xFF00E676)
+                                : const Color(0xFFFF1744),
                           ),
                         ),
                         const SizedBox(width: 6),
                         Text(
                           isLive ? 'UDP 50 HZ' : 'UDP OFF',
                           style: TextStyle(
-                            color: isLive ? const Color(0xFF00E676) : const Color(0xFFD4E0EC),
+                            color: isLive
+                                ? const Color(0xFF00E676)
+                                : const Color(0xFFD4E0EC),
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
@@ -405,53 +555,72 @@ class _ControllerScreenState extends State<ControllerScreen> {
 
             const SizedBox(width: 8),
 
-            // GYRO CAM Status Pill
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1C2733),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF2E3E50), width: 1.2),
-              ),
-              child: const Text(
-                'GYRO CAM : ACTIVE',
-                style: TextStyle(
-                  color: Color(0xFFD4E0EC),
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-
-            const SizedBox(width: 8),
-
-            // Circular Camera Reset Button (O)
-            InkWell(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                _triggerMomentaryButton(23);
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF222E3A),
-                  border: Border.all(color: const Color(0xFF334455), width: 1.2),
-                ),
-                child: Center(
-                  child: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFF8FA3B8),
+            // GYRO CAM Interactive Button
+            ValueListenableBuilder<TiltTelemetry>(
+              valueListenable: TiltSensorService.instance.telemetry,
+              builder: (context, telem, _) {
+                final isGyroActive = telem.isGyroCamActive;
+                return GestureDetector(
+                  onTapDown: (_) => _handleGyroCamTapDown(),
+                  onTapUp: (_) => _handleGyroCamTapUp(),
+                  onLongPress: _handleGyroCamLongPress,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isGyroActive
+                          ? const Color(0xFF0D2833)
+                          : const Color(0xFF1C2733),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isGyroActive
+                            ? const Color(0xFF00E5FF)
+                            : const Color(0xFF2E3E50),
+                        width: 1.2,
+                      ),
+                      boxShadow: isGyroActive
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFF00E5FF)
+                                    .withValues(alpha: 0.3),
+                                blurRadius: 6,
+                                spreadRadius: 0.5,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isGyroActive
+                              ? Icons.videocam_rounded
+                              : Icons.videocam_off_rounded,
+                          size: 13,
+                          color: isGyroActive
+                              ? const Color(0xFF00E5FF)
+                              : const Color(0xFF7E93A8),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          isGyroActive ? 'GYRO CAM : ACTIVE' : 'GYRO CAM : OFF',
+                          style: TextStyle(
+                            color: isGyroActive
+                                ? const Color(0xFF00E5FF)
+                                : const Color(0xFF7E93A8),
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
 
             const SizedBox(width: 8),
@@ -470,10 +639,14 @@ class _ControllerScreenState extends State<ControllerScreen> {
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
-                      color: isEditing ? const Color(0xFF00E5FF).withValues(alpha: 0.2) : const Color(0xFF222E3A),
+                      color: isEditing
+                          ? const Color(0xFF00E5FF).withValues(alpha: 0.2)
+                          : const Color(0xFF222E3A),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: isEditing ? const Color(0xFF00E5FF) : const Color(0xFF334455),
+                        color: isEditing
+                            ? const Color(0xFF00E5FF)
+                            : const Color(0xFF334455),
                         width: 1.2,
                       ),
                     ),
@@ -483,13 +656,17 @@ class _ControllerScreenState extends State<ControllerScreen> {
                         Icon(
                           Icons.dashboard_customize_rounded,
                           size: 15,
-                          color: isEditing ? const Color(0xFF00E5FF) : const Color(0xFFD4E0EC),
+                          color: isEditing
+                              ? const Color(0xFF00E5FF)
+                              : const Color(0xFFD4E0EC),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           isEditing ? 'EDITING' : 'LAYOUT',
                           style: TextStyle(
-                            color: isEditing ? const Color(0xFF00E5FF) : const Color(0xFFD4E0EC),
+                            color: isEditing
+                                ? const Color(0xFF00E5FF)
+                                : const Color(0xFFD4E0EC),
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
@@ -521,7 +698,10 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF222E3A),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF334455), width: 1.2),
+                  border: Border.all(
+                    color: const Color(0xFF334455),
+                    width: 1.2,
+                  ),
                 ),
                 child: const Icon(
                   Icons.settings,
@@ -536,35 +716,102 @@ class _ControllerScreenState extends State<ControllerScreen> {
     );
   }
 
-  Widget _buildActionButton(String label, VoidCallback onTap) {
-    return InkWell(
-      onTap: () {
+  Widget _buildTopActionButton({
+    required String label,
+    required IconData icon,
+    int? buttonId,
+    VoidCallback? onTap,
+  }) {
+    final bool isPressed =
+        buttonId != null && _activeButtons.contains(buttonId);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) {
         HapticFeedback.lightImpact();
-        onTap();
+        if (buttonId != null) {
+          setState(() {
+            _activeButtons.add(buttonId);
+          });
+        } else {
+          onTap?.call();
+        }
       },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      onTapUp: (_) {
+        if (buttonId != null) {
+          Timer(const Duration(milliseconds: 200), () {
+            if (mounted) {
+              setState(() {
+                _activeButtons.remove(buttonId);
+              });
+            }
+          });
+        }
+      },
+      onTapCancel: () {
+        if (buttonId != null) {
+          Timer(const Duration(milliseconds: 200), () {
+            if (mounted) {
+              setState(() {
+                _activeButtons.remove(buttonId);
+              });
+            }
+          });
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 100),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFF212C37),
+          color: isPressed
+              ? const Color(0xFF00E5FF).withValues(alpha: 0.3)
+              : const Color(0xFF1E2834),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFF324252), width: 1.2),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 4,
-              offset: Offset(0, 2),
+          border: Border.all(
+            color: isPressed
+                ? const Color(0xFF00E5FF)
+                : const Color(0xFF334556),
+            width: isPressed ? 1.5 : 1.2,
+          ),
+          boxShadow: isPressed
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF00E5FF).withValues(alpha: 0.5),
+                    blurRadius: 8,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: isPressed
+                  ? const Color(0xFF00E5FF)
+                  : const Color(0xFF8FA3B8),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                color: isPressed
+                    ? const Color(0xFF00E5FF)
+                    : const Color(0xFFD4E0EC),
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.6,
+              ),
             ),
           ],
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFFD4E0EC),
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
         ),
       ),
     );
@@ -584,13 +831,17 @@ class _ControllerScreenState extends State<ControllerScreen> {
     required double gridSize,
     required Widget child,
   }) {
+    final double scale = pos.scale.clamp(0.5, 2.0);
+    final double effWidth = width * scale;
+    final double effHeight = height * scale;
+
     // 1. Hitung koordinat pixel berdasarkan normalized center (0.0 - 1.0)
-    double pixelX = (pos.normalizedX * canvasWidth) - (width / 2);
-    double pixelY = (pos.normalizedY * canvasHeight) - (height / 2);
+    double pixelX = (pos.normalizedX * canvasWidth) - (effWidth / 2);
+    double pixelY = (pos.normalizedY * canvasHeight) - (effHeight / 2);
 
     // 2. Batasi agar tetap berada di dalam kanvas kokpit
-    final double maxX = (canvasWidth - width).clamp(0.0, double.infinity);
-    final double maxY = (canvasHeight - height).clamp(0.0, double.infinity);
+    final double maxX = (canvasWidth - effWidth).clamp(0.0, double.infinity);
+    final double maxY = (canvasHeight - effHeight).clamp(0.0, double.infinity);
     pixelX = pixelX.clamp(0.0, maxX);
     pixelY = pixelY.clamp(0.0, maxY);
 
@@ -598,17 +849,24 @@ class _ControllerScreenState extends State<ControllerScreen> {
       return Positioned(
         left: pixelX,
         top: pixelY,
-        width: width,
-        height: height,
-        child: child,
+        width: effWidth,
+        height: effHeight,
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: child,
+          ),
+        ),
       );
     }
 
     return Positioned(
       left: pixelX,
       top: pixelY,
-      width: width,
-      height: height,
+      width: effWidth,
+      height: effHeight,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanUpdate: (details) {
@@ -623,19 +881,34 @@ class _ControllerScreenState extends State<ControllerScreen> {
           newPixelX = newPixelX.clamp(0.0, maxX);
           newPixelY = newPixelY.clamp(0.0, maxY);
 
-          final newNormX = ((newPixelX + (width / 2)) / canvasWidth).clamp(0.0, 1.0);
-          final newNormY = ((newPixelY + (height / 2)) / canvasHeight).clamp(0.0, 1.0);
+          final newNormX = ((newPixelX + (effWidth / 2)) / canvasWidth).clamp(
+            0.0,
+            1.0,
+          );
+          final newNormY = ((newPixelY + (effHeight / 2)) / canvasHeight).clamp(
+            0.0,
+            1.0,
+          );
 
           CustomButtonService.instance.updateElementPosition(
             keyName,
-            CockpitElementPos(normalizedX: newNormX, normalizedY: newNormY),
+            pos.copyWith(normalizedX: newNormX, normalizedY: newNormY),
           );
         },
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             // Kontrol dinonaktifkan dari event klik/geser gameplay selama edit mode
-            IgnorePointer(child: child),
+            IgnorePointer(
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: width,
+                  height: height,
+                  child: child,
+                ),
+              ),
+            ),
 
             // Indikator visual border edit mode
             Positioned.fill(
@@ -651,35 +924,57 @@ class _ControllerScreenState extends State<ControllerScreen> {
               ),
             ),
 
-            // Label tag di pojok kiri atas elemen
+            // Tombol Resize [-] dan [+] di pojok kanan atas elemen saat Edit Mode
             Positioned(
               top: 4,
-              left: 4,
+              right: 4,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00E5FF),
+                  color: const Color(0xFF131D27).withValues(alpha: 0.95),
                   borderRadius: BorderRadius.circular(4),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black45,
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
+                  border: Border.all(color: const Color(0xFF00E5FF), width: 0.8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.drag_indicator, size: 10, color: Color(0xFF090D14)),
-                    const SizedBox(width: 2),
+                    InkWell(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        final newScale = (scale - 0.1).clamp(0.6, 1.8);
+                        CustomButtonService.instance.updateElementPosition(
+                          keyName,
+                          pos.copyWith(
+                            scale: double.parse(newScale.toStringAsFixed(1)),
+                          ),
+                        );
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        child: Icon(Icons.remove, size: 11, color: Color(0xFF00E5FF)),
+                      ),
+                    ),
                     Text(
-                      label,
+                      '${(scale * 100).toInt()}%',
                       style: const TextStyle(
-                        color: Color(0xFF090D14),
-                        fontSize: 8.5,
+                        color: Color(0xFFE0E6ED),
+                        fontSize: 8,
                         fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        final newScale = (scale + 0.1).clamp(0.6, 1.8);
+                        CustomButtonService.instance.updateElementPosition(
+                          keyName,
+                          pos.copyWith(
+                            scale: double.parse(newScale.toStringAsFixed(1)),
+                          ),
+                        );
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        child: Icon(Icons.add, size: 11, color: Color(0xFF00E5FF)),
                       ),
                     ),
                   ],
@@ -712,7 +1007,8 @@ class _ControllerScreenState extends State<ControllerScreen> {
                     }
 
                     final positions = profile.elementPositions;
-                    final defaultPositions = LayoutProfile.defaultElementPositions();
+                    final defaultPositions =
+                        LayoutProfile.defaultElementPositions();
                     final hasClutch = settings.enableClutchPedal;
                     final snap = profile.snapToGrid;
                     final grid = profile.gridSize;
@@ -724,7 +1020,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
                         _buildDraggableCockpitItem(
                           keyName: 'steering',
                           label: 'SETIR',
-                          pos: positions['steering'] ?? defaultPositions['steering']!,
+                          pos:
+                              positions['steering'] ??
+                              defaultPositions['steering']!,
                           width: 265.0,
                           height: 300.0,
                           isEditing: isEditing,
@@ -735,21 +1033,41 @@ class _ControllerScreenState extends State<ControllerScreen> {
                           child: SteeringWheelWidget(
                             assetPath: _selectedWheelAsset,
                             size: 265.0,
-                            maxAngleDegrees: 90.0,
+                            maxAngleDegrees: settings.steeringMaxAngleDegrees,
                             autoSpringReturn: true,
                             onAngleChanged: _onSteeringChanged,
                             onRawDegreeChanged: _onSteeringDegreeChanged,
                             onHornPressed: _onHornPressed,
                             onHornReleased: _onHornReleased,
-                            showDegreeBadge: true,
+                            showDegreeBadge: false,
                           ),
                         ),
 
-                        // 2. Tombol Nav Bawah (Nav Cluster: < ENTER > / 1 2 3)
+                        // 2. D-PAD Gamepad Arrows (▲, ▼, ◀, ▶)
+                        _buildDraggableCockpitItem(
+                          keyName: 'dpad',
+                          label: 'D-PAD',
+                          pos: positions['dpad'] ?? defaultPositions['dpad']!,
+                          width: 96.0,
+                          height: 96.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: DPadWidget(
+                            activeButtons: _activeButtons,
+                            onButtonChanged: _onCustomButtonChanged,
+                          ),
+                        ),
+
+                        // 3. Tombol Nav Bawah (Gamepad Cluster: A, B, X, Y, LB, RB)
                         _buildDraggableCockpitItem(
                           keyName: 'navCluster',
                           label: 'TOMBOL BAWAH',
-                          pos: positions['navCluster'] ?? defaultPositions['navCluster']!,
+                          pos:
+                              positions['navCluster'] ??
+                              defaultPositions['navCluster']!,
                           width: 184.0,
                           height: 84.0,
                           isEditing: isEditing,
@@ -758,12 +1076,8 @@ class _ControllerScreenState extends State<ControllerScreen> {
                           snapToGrid: snap,
                           gridSize: grid,
                           child: NavClusterWidget(
-                            onLeftPressed: () => _triggerMomentaryButton(4),
-                            onEnterPressed: () => _triggerMomentaryButton(7),
-                            onRightPressed: () => _triggerMomentaryButton(5),
-                            onBtn1Pressed: () => _triggerMomentaryButton(1),
-                            onBtn2Pressed: () => _triggerMomentaryButton(2),
-                            onBtn3Pressed: () => _triggerMomentaryButton(3),
+                            activeButtons: _activeButtons,
+                            onButtonChanged: _onCustomButtonChanged,
                           ),
                         ),
 
@@ -771,7 +1085,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
                         _buildDraggableCockpitItem(
                           keyName: 'shifter',
                           label: 'SHIFTER',
-                          pos: positions['shifter'] ?? defaultPositions['shifter']!,
+                          pos:
+                              positions['shifter'] ??
+                              defaultPositions['shifter']!,
                           width: 105.0,
                           height: 130.0,
                           isEditing: isEditing,
@@ -791,7 +1107,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
                         _buildDraggableCockpitItem(
                           keyName: 'handbrake',
                           label: 'HANDBRAKE',
-                          pos: positions['handbrake'] ?? defaultPositions['handbrake']!,
+                          pos:
+                              positions['handbrake'] ??
+                              defaultPositions['handbrake']!,
                           width: 100.0,
                           height: 52.0,
                           isEditing: isEditing,
@@ -807,7 +1125,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
                           _buildDraggableCockpitItem(
                             keyName: 'clutch',
                             label: 'KOPLING',
-                            pos: positions['clutch'] ?? defaultPositions['clutch']!,
+                            pos:
+                                positions['clutch'] ??
+                                defaultPositions['clutch']!,
                             width: 66.0,
                             height: 105.0,
                             isEditing: isEditing,
@@ -883,6 +1203,26 @@ class _ControllerScreenState extends State<ControllerScreen> {
                             },
                           ),
                         ),
+
+                        // 8. Free Look Camera Joystick (2D Analog Free Look Cam)
+                        _buildDraggableCockpitItem(
+                          keyName: 'cameraJoystick',
+                          label: 'FREE LOOK CAM',
+                          pos:
+                              positions['cameraJoystick'] ??
+                              defaultPositions['cameraJoystick']!,
+                          width: 96.0,
+                          height: 96.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: CameraJoystickWidget(
+                            onChanged: _onCameraJoystickChanged,
+                            onRecenter: () => _triggerMomentaryButton(23),
+                          ),
+                        ),
                       ],
                     );
                   },
@@ -895,116 +1235,249 @@ class _ControllerScreenState extends State<ControllerScreen> {
     );
   }
 
-  /// TILT MODE Layout: Horizon line di tengah, Brake di kiri bawah, Gas di kanan bawah.
+  /// TILT MODE Layout: Kanvas bebas dengan penataan posisi drag & drop interaktif,
+  /// sinkron dengan fitur-fitur Steer Mode (Horizon Indicator, D-Pad, Tombol Bawah,
+  /// Sequential Shifter, Handbrake, Pedal Rem & Gas, Kopling, Free Look Cam, dan Klakson).
   Widget _buildTiltModeLayout() {
-    return Stack(
-      children: [
-        // Center: Artificial Horizon Gauge with Rotating Horizon & Degree Scale
-        Align(
-          alignment: const Alignment(0.0, -0.2),
-          child: ArtificialHorizonGaugeWidget(
-            angleDeg: _steeringAngleDeg,
-            maxAngleDeg: SettingsService.instance.current.tiltMaxAngle,
-            pitchDeg: TiltSensorService.instance.current.pitchDeg,
-            isCalibrated: TiltSensorService.instance.current.isCalibrated,
-            size: 190,
-          ),
-        ),
-
-        // Left Bottom: Relocated Brake & Clutch Pedal for left-thumb operation
-        Align(
-          alignment: Alignment.bottomLeft,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 6.0, left: 10.0),
-            child: ValueListenableBuilder<AppSettings>(
+    return ValueListenableBuilder<bool>(
+      valueListenable: CustomButtonService.instance.isEditMode,
+      builder: (context, isEditing, _) {
+        return ValueListenableBuilder<LayoutProfile>(
+          valueListenable: CustomButtonService.instance.activeProfile,
+          builder: (context, profile, _) {
+            return ValueListenableBuilder<AppSettings>(
               valueListenable: SettingsService.instance.settings,
               builder: (context, settings, _) {
-                final hasClutch = settings.enableClutchPedal;
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (hasClutch) ...[
-                      AnalogPedalWidget(
-                        label: 'CLUTCH',
-                        assetPath: 'assets/images/pedal_rem_tight.png',
-                        activeColor: const Color(0xFF00E5FF),
-                        value: _clutch,
-                        width: 72,
-                        height: 120,
-                        onChanged: (val) {
-                          setState(() {
-                            _clutch = val;
-                          });
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    AnalogPedalWidget(
-                      label: 'BRAKE',
-                      assetPath: 'assets/images/pedal_rem_tight.png',
-                      activeColor: const Color(0xFFFF1744),
-                      value: _brake,
-                      width: hasClutch ? 72 : 88,
-                      height: 120,
-                      onChanged: (val) {
-                        setState(() {
-                          _brake = val;
-                        });
-                      },
-                    ),
-                  ],
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final canvasWidth = constraints.maxWidth;
+                    final canvasHeight = constraints.maxHeight;
+                    if (canvasWidth <= 0 || canvasHeight <= 0) {
+                      return const SizedBox.shrink();
+                    }
+
+                    final positions = profile.elementPositions;
+                    final defaultPositions =
+                        LayoutProfile.defaultTiltElementPositions();
+                    final hasClutch = settings.enableClutchPedal;
+                    final snap = profile.snapToGrid;
+                    final grid = profile.gridSize;
+
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // 1. Artificial Horizon Gauge (Indikator Kemiringan Setir & Klakson)
+                        _buildDraggableCockpitItem(
+                          keyName: 'horizon',
+                          label: 'HORIZON',
+                          pos: positions['horizon'] ??
+                              defaultPositions['horizon']!,
+                          width: 190.0,
+                          height: 190.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: RepaintBoundary(
+                            child: ArtificialHorizonGaugeWidget(
+                              angleDeg: _steeringAngleDeg,
+                              maxAngleDeg: settings.tiltMaxAngle,
+                              pitchDeg:
+                                  TiltSensorService.instance.current.pitchDeg,
+                              isCalibrated:
+                                  TiltSensorService.instance.current.isCalibrated,
+                              size: 190.0,
+                              onHornPressed: _onHornPressed,
+                              onHornReleased: _onHornReleased,
+                            ),
+                          ),
+                        ),
+
+                        // 2. D-PAD Gamepad Arrows (▲, ▼, ◀, ▶)
+                        _buildDraggableCockpitItem(
+                          keyName: 'dpad',
+                          label: 'D-PAD',
+                          pos: positions['dpad'] ?? defaultPositions['dpad']!,
+                          width: 96.0,
+                          height: 96.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: DPadWidget(
+                            activeButtons: _activeButtons,
+                            onButtonChanged: _onCustomButtonChanged,
+                          ),
+                        ),
+
+                        // 3. Tombol Nav Bawah (Gamepad Cluster: A, B, X, Y, LB, RB)
+                        _buildDraggableCockpitItem(
+                          keyName: 'navCluster',
+                          label: 'TOMBOL BAWAH',
+                          pos: positions['navCluster'] ??
+                              defaultPositions['navCluster']!,
+                          width: 184.0,
+                          height: 84.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: NavClusterWidget(
+                            activeButtons: _activeButtons,
+                            onButtonChanged: _onCustomButtonChanged,
+                          ),
+                        ),
+
+                        // 4. Shifter (Sequential Shifter: Gigi 1-6, N, R)
+                        _buildDraggableCockpitItem(
+                          keyName: 'shifter',
+                          label: 'SHIFTER',
+                          pos: positions['shifter'] ??
+                              defaultPositions['shifter']!,
+                          width: 105.0,
+                          height: 130.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: SequentialShifterWidget(
+                            activeGear: _activeGear,
+                            onShift: _onSequentialShift,
+                            width: 105,
+                            height: 130,
+                          ),
+                        ),
+
+                        // 5. Handbrake Lever
+                        _buildDraggableCockpitItem(
+                          keyName: 'handbrake',
+                          label: 'HANDBRAKE',
+                          pos: positions['handbrake'] ??
+                              defaultPositions['handbrake']!,
+                          width: 100.0,
+                          height: 52.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: _buildHandbrakeLever(),
+                        ),
+
+                        // 6. Optional Clutch Pedal (Pedal Kopling)
+                        if (hasClutch)
+                          _buildDraggableCockpitItem(
+                            keyName: 'clutch',
+                            label: 'KOPLING',
+                            pos: positions['clutch'] ??
+                                defaultPositions['clutch']!,
+                            width: 66.0,
+                            height: 105.0,
+                            isEditing: isEditing,
+                            canvasWidth: canvasWidth,
+                            canvasHeight: canvasHeight,
+                            snapToGrid: snap,
+                            gridSize: grid,
+                            child: AnalogPedalWidget(
+                              label: 'CLUTCH',
+                              assetPath: 'assets/images/pedal_rem_tight.png',
+                              activeColor: const Color(0xFF00E5FF),
+                              value: _clutch,
+                              width: 66,
+                              height: 105,
+                              onChanged: (val) {
+                                setState(() {
+                                  _clutch = val;
+                                });
+                              },
+                            ),
+                          ),
+
+                        // 7. Brake Pedal (Pedal Rem)
+                        _buildDraggableCockpitItem(
+                          keyName: 'brake',
+                          label: 'PEDAL REM',
+                          pos: positions['brake'] ?? defaultPositions['brake']!,
+                          width: hasClutch ? 66.0 : 82.0,
+                          height: 105.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: AnalogPedalWidget(
+                            label: 'BRAKE',
+                            assetPath: 'assets/images/pedal_rem_tight.png',
+                            activeColor: const Color(0xFFFF1744),
+                            value: _brake,
+                            width: hasClutch ? 66 : 82,
+                            height: 105,
+                            onChanged: (val) {
+                              setState(() {
+                                _brake = val;
+                              });
+                            },
+                          ),
+                        ),
+
+                        // 8. Gas / Throttle Pedal (Pedal Gas)
+                        _buildDraggableCockpitItem(
+                          keyName: 'gas',
+                          label: 'PEDAL GAS',
+                          pos: positions['gas'] ?? defaultPositions['gas']!,
+                          width: 78.0,
+                          height: 155.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: AnalogPedalWidget(
+                            label: 'THROTTLE',
+                            assetPath: 'assets/images/pedal_gas_tight.png',
+                            activeColor: const Color(0xFF00E676),
+                            value: _gas,
+                            width: 78,
+                            height: 155,
+                            onChanged: (val) {
+                              setState(() {
+                                _gas = val;
+                              });
+                            },
+                          ),
+                        ),
+
+                        // 9. Free Look Camera Joystick (2D Analog Free Look Cam)
+                        _buildDraggableCockpitItem(
+                          keyName: 'cameraJoystick',
+                          label: 'FREE LOOK CAM',
+                          pos: positions['cameraJoystick'] ??
+                              defaultPositions['cameraJoystick']!,
+                          width: 96.0,
+                          height: 96.0,
+                          isEditing: isEditing,
+                          canvasWidth: canvasWidth,
+                          canvasHeight: canvasHeight,
+                          snapToGrid: snap,
+                          gridSize: grid,
+                          child: CameraJoystickWidget(
+                            onChanged: _onCameraJoystickChanged,
+                            onRecenter: () => _triggerMomentaryButton(23),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 );
               },
-            ),
-          ),
-        ),
-
-        // Center Bottom: Navigation Cluster
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 6.0),
-            child: NavClusterWidget(
-              onLeftPressed: () => _triggerMomentaryButton(4),
-              onEnterPressed: () => _triggerMomentaryButton(7),
-              onRightPressed: () => _triggerMomentaryButton(5),
-              onBtn1Pressed: () => _triggerMomentaryButton(1),
-              onBtn2Pressed: () => _triggerMomentaryButton(2),
-              onBtn3Pressed: () => _triggerMomentaryButton(3),
-            ),
-          ),
-        ),
-
-        // Right Bottom: Handbrake Lever above Gas Pedal (Wireframe Layout)
-        Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 6.0, right: 6.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _buildHandbrakeLever(),
-                const SizedBox(height: 10),
-                AnalogPedalWidget(
-                  label: 'THROTTLE',
-                  assetPath: 'assets/images/pedal_gas_tight.png',
-                  activeColor: const Color(0xFF00E676),
-                  value: _gas,
-                  width: 80,
-                  height: 160,
-                  onChanged: (val) {
-                    setState(() {
-                      _gas = val;
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -1027,7 +1500,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
               : const Color(0xFF16202A),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: _isHandbrakeActive ? const Color(0xFFFF1744) : const Color(0xFF283647),
+            color: _isHandbrakeActive
+                ? const Color(0xFFFF1744)
+                : const Color(0xFF283647),
             width: 1.2,
           ),
         ),
@@ -1041,13 +1516,17 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 Icon(
                   Icons.pan_tool_alt_rounded,
                   size: 18,
-                  color: _isHandbrakeActive ? const Color(0xFFFF1744) : Colors.white60,
+                  color: _isHandbrakeActive
+                      ? const Color(0xFFFF1744)
+                      : Colors.white60,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   _isHandbrakeActive ? 'PARK ON' : 'PARK OFF',
                   style: TextStyle(
-                    color: _isHandbrakeActive ? const Color(0xFFFF1744) : Colors.white60,
+                    color: _isHandbrakeActive
+                        ? const Color(0xFFFF1744)
+                        : Colors.white60,
                     fontSize: 9,
                     fontWeight: FontWeight.bold,
                   ),

@@ -53,19 +53,21 @@ void main() {
       expect(updated.seq, equals(5));
     });
 
-    test('toBinaryPacket() creates exactly 17 bytes and fromBinaryPacket() restores values', () {
+    test('toBinaryPacket() creates exactly 21 bytes and fromBinaryPacket() restores values', () {
       const packet = ControlPacket(
         mode: 'tilt',
         steering: -0.5,
         gas: 1.0,
         brake: 0.25,
         clutch: 0.75,
+        camX: 0.65,
+        camY: -0.45,
         buttons: [1, 5, 16],
         seq: 1024,
       );
 
       final bytes = packet.toBinaryPacket();
-      expect(bytes.length, equals(17));
+      expect(bytes.length, equals(21));
       expect(bytes[0], equals(0x56)); // 'V'
       expect(bytes[1], equals(0x44)); // 'D'
       expect(bytes[12], equals(1));   // 'tilt' mode flag
@@ -77,7 +79,19 @@ void main() {
       expect(restored.gas, closeTo(1.0, 0.001));
       expect(restored.brake, closeTo(0.25, 0.001));
       expect(restored.clutch, closeTo(0.75, 0.001));
+      expect(restored.camX, closeTo(0.65, 0.01));
+      expect(restored.camY, closeTo(-0.45, 0.01));
       expect(restored.buttons, equals([1, 5, 16]));
+    });
+
+    test('fromBinaryPacket() decodes legacy 17-byte packet with default camera zeroes', () {
+      final legacyBytes = Uint8List(17);
+      legacyBytes[0] = 0x56;
+      legacyBytes[1] = 0x44;
+
+      final restored = ControlPacket.fromBinaryPacket(legacyBytes);
+      expect(restored.camX, equals(0.0));
+      expect(restored.camY, equals(0.0));
     });
 
     test('fromBinaryPacket() throws FormatException on invalid payload or length', () {

@@ -17,7 +17,7 @@ class SteeringWheelWidget extends StatefulWidget {
   /// Diameter/size of the steering wheel widget.
   final double size;
 
-  /// Maximum one-way rotation lock in degrees (e.g. 90.0 for +/- 90 degrees).
+  /// Maximum one-way rotation lock in degrees (e.g. 450.0 for +/- 450 degrees on a 900-degree wheel).
   final double maxAngleDegrees;
 
   /// Whether the wheel automatically springs back to center when released.
@@ -45,14 +45,14 @@ class SteeringWheelWidget extends StatefulWidget {
     super.key,
     this.assetPath = 'assets/images/steering_wheel_cropped.png',
     this.size = 280.0,
-    this.maxAngleDegrees = 90.0,
+    this.maxAngleDegrees = 450.0,
     this.autoSpringReturn = true,
     this.springDuration = const Duration(milliseconds: 350),
     this.onAngleChanged,
     this.onRawDegreeChanged,
     this.onHornPressed,
     this.onHornReleased,
-    this.showDegreeBadge = true,
+    this.showDegreeBadge = false,
   });
 
   @override
@@ -87,6 +87,22 @@ class _SteeringWheelWidgetState extends State<SteeringWheelWidget>
     _springController.removeListener(_onSpringAnimationUpdate);
     _springController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant SteeringWheelWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.maxAngleDegrees != widget.maxAngleDegrees) {
+      if (_currentAngleRad.abs() > _maxAngleRad) {
+        setState(() {
+          _currentAngleRad = _currentAngleRad.clamp(-_maxAngleRad, _maxAngleRad);
+        });
+        _notifyAngleChanged();
+      }
+    }
+    if (oldWidget.springDuration != widget.springDuration) {
+      _springController.duration = widget.springDuration;
+    }
   }
 
   void _onSpringAnimationUpdate() {
@@ -321,12 +337,12 @@ class _SteeringWheelWidgetState extends State<SteeringWheelWidget>
                     shape: BoxShape.circle,
                     color: _isHornPressed
                         ? const Color(0xFF00E5FF).withValues(alpha: 0.35)
-                        : Colors.black.withValues(alpha: 0.25),
+                        : Colors.transparent,
                     border: Border.all(
                       color: _isHornPressed
                           ? const Color(0xFF00E5FF)
-                          : Colors.white.withValues(alpha: 0.2),
-                      width: _isHornPressed ? 2.5 : 1.5,
+                          : Colors.transparent,
+                      width: _isHornPressed ? 2.5 : 0.0,
                     ),
                     boxShadow: _isHornPressed
                         ? [
@@ -337,15 +353,6 @@ class _SteeringWheelWidgetState extends State<SteeringWheelWidget>
                             ),
                           ]
                         : null,
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.volume_up_rounded,
-                      size: hornRadius * 0.9,
-                      color: _isHornPressed
-                          ? const Color(0xFF00E5FF)
-                          : Colors.white.withValues(alpha: 0.6),
-                    ),
                   ),
                 ),
               ),

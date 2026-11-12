@@ -7,10 +7,11 @@ class AppSettings {
 
   // Setelan Kemudi (Steering)
   final String tiltSensorType; // 'gyro' atau 'accelerometer'
-  final String tiltSensitivity; // 'sport' (30°), 'normal' (45°), 'truck' (60°)
+  final String tiltSensitivity; // 'sport' (30°), 'normal' (45°), 'truck' (60°), 'comfort' (75°)
   final int steeringDegrees; // 180, 360, 540, 900, 1080
   final double springDamping; // 0.1 s/d 1.0
   final double centerDeadzone; // 0.0 s/d 15.0 derajat
+  final bool nonLinearSteering; // Kurva eksponensial halus untuk tilt kemudi
 
   // Setelan Pedal & Transmisi
   final bool nonLinearBrake;
@@ -24,13 +25,14 @@ class AppSettings {
   final bool mechanicalAudioClicks;
   final bool lockBumpHaptic;
 
-  // Kustomisasi Tampilan
+  // Kustomisasi Tampilan & Tata Letak
   final double buttonOpacity; // 0.3 s/d 1.0
   final double buttonScale; // 0.8 s/d 1.2
+  final bool syncCockpitModeButtons; // Sinkronisasi tombol kustom antara Steer Mode dan Tilt Mode
 
   // Setelan Transmisi & Jaringan (Latency & Rate)
-  final int transmissionRateHz; // 50, 60, 100, 120 Hz
-  final bool useBinaryProtocol; // True: 17-byte binary compact, False: JSON
+  final int transmissionRateHz; // Konstan 100 Hz (Optimal Gaming Rate)
+  final bool useBinaryProtocol; // True: Paket biner 21-byte, False: JSON
 
   const AppSettings({
     this.cockpitMode = 'steeringWheel',
@@ -39,6 +41,7 @@ class AppSettings {
     this.steeringDegrees = 900,
     this.springDamping = 0.6,
     this.centerDeadzone = 2.0,
+    this.nonLinearSteering = true,
     this.nonLinearBrake = true,
     this.handbrakeMode = 'toggle',
     this.transmissionMode = 'sequential',
@@ -49,7 +52,8 @@ class AppSettings {
     this.lockBumpHaptic = true,
     this.buttonOpacity = 0.9,
     this.buttonScale = 1.0,
-    this.transmissionRateHz = 50,
+    this.syncCockpitModeButtons = false,
+    this.transmissionRateHz = 100,
     this.useBinaryProtocol = true,
   });
 
@@ -60,11 +64,17 @@ class AppSettings {
         return 30.0;
       case 'truck':
         return 60.0;
+      case 'comfort':
+        return 75.0;
       case 'normal':
       default:
         return 45.0;
     }
   }
+
+  /// Batas derajat putaran setir satu arah (setengah dari total lock-to-lock).
+  /// Contoh: 900° total lock-to-lock = 450° satu arah (kiri -450°, kanan +450°).
+  double get steeringMaxAngleDegrees => (steeringDegrees / 2.0);
 
   AppSettings copyWith({
     String? cockpitMode,
@@ -73,6 +83,7 @@ class AppSettings {
     int? steeringDegrees,
     double? springDamping,
     double? centerDeadzone,
+    bool? nonLinearSteering,
     bool? nonLinearBrake,
     String? handbrakeMode,
     String? transmissionMode,
@@ -83,6 +94,7 @@ class AppSettings {
     bool? lockBumpHaptic,
     double? buttonOpacity,
     double? buttonScale,
+    bool? syncCockpitModeButtons,
     int? transmissionRateHz,
     bool? useBinaryProtocol,
   }) {
@@ -93,19 +105,22 @@ class AppSettings {
       steeringDegrees: steeringDegrees ?? this.steeringDegrees,
       springDamping: springDamping ?? this.springDamping,
       centerDeadzone: centerDeadzone ?? this.centerDeadzone,
+      nonLinearSteering: nonLinearSteering ?? this.nonLinearSteering,
       nonLinearBrake: nonLinearBrake ?? this.nonLinearBrake,
       handbrakeMode: handbrakeMode ?? this.handbrakeMode,
       transmissionMode: transmissionMode ?? this.transmissionMode,
       enableClutchPedal: enableClutchPedal ?? this.enableClutchPedal,
       invertPedals: invertPedals ?? this.invertPedals,
       hapticIntensity: hapticIntensity ?? this.hapticIntensity,
-      mechanicalAudioClicks: mechanicalAudioClicks ?? this.mechanicalAudioClicks,
+      mechanicalAudioClicks:
+          mechanicalAudioClicks ?? this.mechanicalAudioClicks,
       lockBumpHaptic: lockBumpHaptic ?? this.lockBumpHaptic,
       buttonOpacity: buttonOpacity ?? this.buttonOpacity,
       buttonScale: buttonScale ?? this.buttonScale,
+      syncCockpitModeButtons:
+          syncCockpitModeButtons ?? this.syncCockpitModeButtons,
       transmissionRateHz: transmissionRateHz ?? this.transmissionRateHz,
       useBinaryProtocol: useBinaryProtocol ?? this.useBinaryProtocol,
     );
   }
 }
-

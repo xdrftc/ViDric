@@ -105,6 +105,7 @@ void main() {
       expect(find.text('KUSTOMISASI LAYOUT & BUTTON BOX'), findsOneWidget);
       expect(find.text('MODUS EDIT TATA LETAK (ON-SCREEN DRAG & DROP)'), findsOneWidget);
       expect(find.text('BUKA EDITOR LAYAR PENUH'), findsOneWidget);
+      expect(find.text('STATE & SINKRONISASI TOMBOL KUSTOM (STEER & TILT)'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text('LIVE HARDWARE SENSOR TESTER'),

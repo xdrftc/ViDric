@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../models/app_settings.dart';
 import '../models/custom_button_model.dart';
 import '../models/layout_profile.dart';
@@ -43,10 +45,7 @@ enum SettingsTab {
 class SettingsScreen extends StatefulWidget {
   final SettingsTab initialTab;
 
-  const SettingsScreen({
-    super.key,
-    this.initialTab = SettingsTab.selectMode,
-  });
+  const SettingsScreen({super.key, this.initialTab = SettingsTab.selectMode});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -79,7 +78,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _activeTab = widget.initialTab;
     _ipController = TextEditingController(text: _udpService.targetIp);
-    _portController = TextEditingController(text: _udpService.targetPort.toString());
+    _portController = TextEditingController(
+      text: _udpService.targetPort.toString(),
+    );
     _startLiveSensorStream();
   }
 
@@ -105,7 +106,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       HapticFeedback.mediumImpact();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✅ QR Code berhasil dipindai: ${_ipController.text}:${_portController.text}'),
+          content: Text(
+            '✅ QR Code berhasil dipindai: ${_ipController.text}:${_portController.text}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           backgroundColor: const Color(0xFF1B2836),
           duration: const Duration(milliseconds: 1200),
         ),
@@ -162,7 +170,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('❌ Gagal terhubung ke IP target. Periksa kembali alamat IP.'),
+            content: Text(
+              '❌ Gagal terhubung ke IP target. Periksa kembali alamat IP.',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             backgroundColor: Color(0xFF8B1E1E),
           ),
         );
@@ -199,15 +214,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               children: [
                 _buildTopBar(context),
-                const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFF1E2C3A),
+                ),
                 Expanded(
                   child: Row(
                     children: [
                       // Bilah Master (Kiri)
-                      SizedBox(
-                        width: 220,
-                        child: _buildMasterList(settings),
-                      ),
+                      SizedBox(width: 245, child: _buildMasterList(settings)),
                       const VerticalDivider(
                         width: 1,
                         thickness: 1,
@@ -253,13 +269,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.arrow_back_ios_new, size: 13, color: Color(0xFF00E5FF)),
+                  Icon(
+                    Icons.arrow_back_ios_new,
+                    size: 13,
+                    color: Color(0xFF00E5FF),
+                  ),
                   SizedBox(width: 6),
                   Text(
                     'KEMBALI',
                     style: TextStyle(
                       color: Color(0xFFE0E6ED),
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
                     ),
@@ -273,7 +293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'SETTINGS',
             style: TextStyle(
               color: Color(0xFFE0E6ED),
-              fontSize: 15,
+              fontSize: 17,
               fontWeight: FontWeight.w900,
               letterSpacing: 2.0,
             ),
@@ -286,7 +306,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               HapticFeedback.mediumImpact();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Seluruh setelan dikembalikan ke standar pabrik.'),
+                  content: Text(
+                    'Seluruh setelan dikembalikan ke standar pabrik.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   duration: Duration(milliseconds: 900),
                   backgroundColor: Color(0xFF1B2836),
                 ),
@@ -297,7 +324,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'RESET DEFAULT',
               style: TextStyle(
                 color: Color(0xFF7E93A8),
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.8,
               ),
@@ -318,7 +345,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildMasterItem(
             tab: SettingsTab.selectMode,
             label: 'SELECT MODE',
-            subtitle: settings.cockpitMode == 'steeringWheel' ? 'STEER MODE' : 'TILT MODE',
+            subtitle: settings.cockpitMode == 'steeringWheel'
+                ? 'STEER MODE'
+                : 'TILT MODE',
           ),
           ValueListenableBuilder<NetworkMetrics>(
             valueListenable: _udpService.metrics,
@@ -338,7 +367,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildMasterItem(
             tab: SettingsTab.steering,
             label: 'STEERING',
-            subtitle: '${settings.steeringDegrees}° / ${settings.tiltSensorType.toUpperCase()}',
+            subtitle:
+                '${settings.steeringDegrees}° / ${settings.tiltSensorType.toUpperCase()}',
           ),
           _buildMasterItem(
             tab: SettingsTab.pedals,
@@ -391,8 +421,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? const Color(0xFF00E5FF) : const Color(0xFFD4E0EC),
-                fontSize: 12,
+                color: isSelected
+                    ? const Color(0xFF00E5FF)
+                    : const Color(0xFFD4E0ED),
+                fontSize: 13.5,
                 fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
                 letterSpacing: 1.2,
               ),
@@ -401,8 +433,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Text(
               subtitle,
               style: TextStyle(
-                color: isSelected ? const Color(0xFF90A4AE) : const Color(0xFF5C7084),
-                fontSize: 10,
+                color: isSelected
+                    ? const Color(0xFF90A4AE)
+                    : const Color(0xFF5C7084),
+                fontSize: 11.5,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -445,7 +479,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'SELECT COCKPIT MODE',
             style: TextStyle(
               color: Color(0xFFE0E6ED),
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w900,
               letterSpacing: 1.5,
             ),
@@ -453,7 +487,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 4),
           const Text(
             'Pilih metode input utama kendali kemudi simulator mengemudi Anda.',
-            style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11),
+            style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
           ),
           const SizedBox(height: 20),
           Expanded(
@@ -537,17 +571,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               height: 64,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isActive ? const Color(0xFF00E5FF).withValues(alpha: 0.15) : const Color(0xFF1C2733),
+                color: isActive
+                    ? const Color(0xFF00E5FF).withValues(alpha: 0.15)
+                    : const Color(0xFF1C2733),
                 border: Border.all(
-                  color: isActive ? const Color(0xFF00E5FF) : const Color(0xFF2F435A),
+                  color: isActive
+                      ? const Color(0xFF00E5FF)
+                      : const Color(0xFF2F435A),
                 ),
               ),
               child: Center(
-                child: iconWidget ??
+                child:
+                    iconWidget ??
                     Icon(
                       icon,
                       size: 32,
-                      color: isActive ? const Color(0xFF00E5FF) : const Color(0xFF7E93A8),
+                      color: isActive
+                          ? const Color(0xFF00E5FF)
+                          : const Color(0xFF7E93A8),
                     ),
               ),
             ),
@@ -555,8 +596,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Text(
               title,
               style: TextStyle(
-                color: isActive ? const Color(0xFF00E5FF) : const Color(0xFFE0E6ED),
-                fontSize: 14,
+                color: isActive
+                    ? const Color(0xFF00E5FF)
+                    : const Color(0xFFE0E6ED),
+                fontSize: 16,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 1.5,
               ),
@@ -567,7 +610,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Color(0xFF8B9FB3),
-                fontSize: 10.5,
+                fontSize: 12,
                 height: 1.35,
               ),
             ),
@@ -575,14 +618,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: isActive ? const Color(0xFF00E5FF) : const Color(0xFF1F2B38),
+                color: isActive
+                    ? const Color(0xFF00E5FF)
+                    : const Color(0xFF1F2B38),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 isActive ? 'MODE AKTIF' : 'PILIH MODE',
                 style: TextStyle(
-                  color: isActive ? const Color(0xFF0E141B) : const Color(0xFF7E93A8),
-                  fontSize: 9.5,
+                  color: isActive
+                       ? const Color(0xFF0E141B)
+                      : const Color(0xFF7E93A8),
+                  fontSize: 11,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.8,
                 ),
@@ -613,7 +660,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   height: 10,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isConnected ? const Color(0xFF00E676) : const Color(0xFFFF1744),
+                    color: isConnected
+                        ? const Color(0xFF00E676)
+                        : const Color(0xFFFF1744),
                     boxShadow: isConnected
                         ? [
                             const BoxShadow(
@@ -630,7 +679,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'PENGATURAN KONEKSI WI-FI UDP',
                   style: TextStyle(
                     color: Color(0xFFE0E6ED),
-                    fontSize: 14,
+                    fontSize: 16,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 1.5,
                   ),
@@ -640,7 +689,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 4),
             const Text(
               'Transmisi paket telemetri UDP berkecepatan tinggi ke PC Companion dan driver vJoy Virtual Joystick.',
-              style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11),
+              style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
             ),
             const SizedBox(height: 16),
 
@@ -665,24 +714,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             const Text(
                               'ALAMAT IP SERVER PC:',
-                              style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Color(0xFF8B9FB3),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Container(
                               height: 38,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF16212D),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFF26394D)),
+                                border: Border.all(
+                                  color: const Color(0xFF26394D),
+                                ),
                               ),
                               child: TextField(
                                 controller: _ipController,
-                                style: const TextStyle(color: Color(0xFF00E5FF), fontFamily: 'monospace', fontSize: 12),
+                                style: const TextStyle(
+                                  color: Color(0xFF00E5FF),
+                                  fontFamily: 'monospace',
+                                  fontSize: 13.5,
+                                ),
                                 decoration: const InputDecoration(
                                   border: InputBorder.none,
                                   hintText: 'Contoh: 192.168.1.10',
-                                  hintStyle: TextStyle(color: Color(0xFF486178), fontSize: 11),
+                                  hintStyle: TextStyle(
+                                    color: Color(0xFF486178),
+                                    fontSize: 12,
+                                  ),
                                   isDense: true,
                                 ),
                               ),
@@ -700,21 +764,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             const Text(
                               'PORT UDP:',
-                              style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Color(0xFF8B9FB3),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Container(
                               height: 38,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF16212D),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFF26394D)),
+                                border: Border.all(
+                                  color: const Color(0xFF26394D),
+                                ),
                               ),
                               child: TextField(
                                 controller: _portController,
                                 keyboardType: TextInputType.number,
-                                style: const TextStyle(color: Color(0xFF00E5FF), fontFamily: 'monospace', fontSize: 12),
+                                style: const TextStyle(
+                                  color: Color(0xFF00E5FF),
+                                  fontFamily: 'monospace',
+                                  fontSize: 13.5,
+                                ),
                                 decoration: const InputDecoration(
                                   border: InputBorder.none,
                                   isDense: true,
@@ -738,18 +814,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             decoration: BoxDecoration(
                               color: const Color(0xFF1C2B3A),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFF00E5FF)),
+                              border: Border.all(
+                                color: const Color(0xFF00E5FF),
+                              ),
                             ),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.qr_code_scanner, color: Color(0xFF00E5FF), size: 16),
+                                Icon(
+                                  Icons.qr_code_scanner,
+                                  color: Color(0xFF00E5FF),
+                                  size: 16,
+                                ),
                                 SizedBox(width: 6),
                                 Text(
                                   'SCAN QR',
                                   style: TextStyle(
                                     color: Color(0xFF00E5FF),
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
                                     letterSpacing: 0.8,
                                   ),
@@ -773,16 +855,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ? const SizedBox(
                                 width: 12,
                                 height: 12,
-                                child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFF00E5FF)),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.5,
+                                  color: Color(0xFF00E5FF),
+                                ),
                               )
-                            : const Icon(Icons.network_check, size: 14, color: Color(0xFF7E93A8)),
+                            : const Icon(
+                                Icons.network_check,
+                                size: 14,
+                                color: Color(0xFF7E93A8),
+                              ),
                         label: const Text(
                           'TEST PING',
-                          style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 10, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            color: Color(0xFFD4E0EC),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Color(0xFF26394D)),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -791,8 +887,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Text(
                             _pingResult!,
                             style: TextStyle(
-                              color: _pingSuccess ? const Color(0xFF00E676) : const Color(0xFFFFB300),
-                              fontSize: 10,
+                              color: _pingSuccess
+                                  ? const Color(0xFF00E676)
+                                  : const Color(0xFFFFB300),
+                              fontSize: 11.5,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -818,38 +916,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.speed, size: 16, color: Color(0xFF00E5FF)),
+                      const Icon(
+                        Icons.speed,
+                        size: 16,
+                        color: Color(0xFF00E5FF),
+                      ),
                       const SizedBox(width: 8),
                       const Text(
                         'POLLING RATE & FREKUENSI TRANSMISI',
-                        style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8),
+                        style: TextStyle(
+                          color: Color(0xFFE0E6ED),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                       const Spacer(),
-                      Text(
-                        '${settings.transmissionRateHz} Hz (${(1000.0 / settings.transmissionRateHz).toStringAsFixed(1)} ms interval)',
-                        style: const TextStyle(color: Color(0xFF00E5FF), fontFamily: 'monospace', fontSize: 11, fontWeight: FontWeight.bold),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00E5FF).withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: const Color(0xFF00E5FF).withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: const Text(
+                          '100 Hz • 10.0 ms (OPTIMAL)',
+                          style: TextStyle(
+                            color: Color(0xFF00E5FF),
+                            fontFamily: 'monospace',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Frekuensi pengiriman data per detik. 100 Hz dan 120 Hz memotong delay antrean input setir & pedal lebih dari 50%.',
-                    style: TextStyle(color: Color(0xFF7E93A8), fontSize: 10),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _buildHzOption('50 Hz', '20.0 ms', 50, settings.transmissionRateHz),
-                      const SizedBox(width: 8),
-                      _buildHzOption('60 Hz', '16.6 ms', 60, settings.transmissionRateHz),
-                      const SizedBox(width: 8),
-                      _buildHzOption('100 Hz', '10.0 ms', 100, settings.transmissionRateHz),
-                      const SizedBox(width: 8),
-                      _buildHzOption('120 Hz', '8.3 ms', 120, settings.transmissionRateHz),
-                    ],
+                    'Frekuensi transmisi dikunci konstan pada 100 Hz (interval 10.0 ms) untuk memastikan latensi ultra-rendah dan respons kemudi instan tanpa fluktuasi.',
+                    style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
                   ),
                   const SizedBox(height: 14),
-                  const Divider(height: 1, thickness: 1, color: Color(0xFF1E2D3E)),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Color(0xFF1E2D3E),
+                  ),
                   const SizedBox(height: 12),
                   // Toggle Binary Protocol
                   Row(
@@ -860,14 +977,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             const Text(
                               'Protokol Paket Biner Kompak (17-Byte)',
-                              style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 11, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Color(0xFFD4E0EC),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               settings.useBinaryProtocol
                                   ? 'Aktif: Ukuran paket 17 byte (hemat bandwidth 85%, tanpa parsing string JSON di PC).'
                                   : 'Nonaktif: Format JSON teks warisan (~120 byte per paket).',
-                              style: const TextStyle(color: Color(0xFF7E93A8), fontSize: 10),
+                              style: const TextStyle(
+                                color: Color(0xFF7E93A8),
+                                fontSize: 11.5,
+                              ),
                             ),
                           ],
                         ),
@@ -879,7 +1003,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           HapticFeedback.selectionClick();
                         },
                         activeThumbColor: const Color(0xFF00E5FF),
-                        activeTrackColor: const Color(0xFF00E5FF).withValues(alpha: 0.3),
+                        activeTrackColor: const Color(0xFF00E5FF)
+                            .withValues(alpha: 0.3),
                       ),
                     ],
                   ),
@@ -902,7 +1027,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   const Text(
                     'METRIK TRANSMISI REAL-TIME',
-                    style: TextStyle(color: Color(0xFF00E5FF), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                    style: TextStyle(
+                      color: Color(0xFF00E5FF),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.0,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   FittedBox(
@@ -913,7 +1043,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _buildMetricBadge(
                           'STATUS',
                           metrics.status.name.toUpperCase(),
-                          isConnected ? const Color(0xFF00E676) : const Color(0xFFFF1744),
+                          isConnected
+                              ? const Color(0xFF00E676)
+                              : const Color(0xFFFF1744),
                         ),
                         const SizedBox(width: 20),
                         _buildMetricBadge(
@@ -936,7 +1068,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const SizedBox(width: 20),
                         _buildMetricBadge(
                           'LATENSI RTT',
-                          metrics.latencyMs > 0 ? '${metrics.latencyMs} ms' : '< 1 ms',
+                          metrics.latencyMs > 0
+                              ? '${metrics.latencyMs} ms'
+                              : '< 1 ms',
                           const Color(0xFF00E676),
                         ),
                       ],
@@ -964,15 +1098,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : 'HUBUNGKAN KE PC COMPANION (${settings.transmissionRateHz} HZ)',
                   style: TextStyle(
                     color: isConnected ? Colors.white : const Color(0xFF0E141B),
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.8,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isConnected ? const Color(0xFFB71C1C) : const Color(0xFF00E5FF),
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                  backgroundColor: isConnected
+                      ? const Color(0xFFB71C1C)
+                      : const Color(0xFF00E5FF),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                 ),
               ),
             ),
@@ -998,12 +1139,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         Text(
                           'TIPS PING SUB-MILIDETIK (< 1 MS) & KECEPATAN MAKSIMAL:',
-                          style: TextStyle(color: Color(0xFFFFB300), fontSize: 10, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            color: Color(0xFFFFB300),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         SizedBox(height: 3),
                         Text(
                           '1. Gunakan kabel USB dengan mengaktifkan USB Tethering di Android (IP PC biasanya 192.168.42.x) untuk latensi < 1 ms dan bebas interferensi.\n2. Jika via Wi-Fi, prioritaskan pita 5 GHz agar tidak bertabrakan dengan sinyal radio Bluetooth 2.4 GHz.',
-                          style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 9.5, height: 1.35),
+                          style: TextStyle(
+                            color: Color(0xFF8B9FB3),
+                            fontSize: 11,
+                            height: 1.35,
+                          ),
                         ),
                       ],
                     ),
@@ -1029,7 +1178,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Expanded(
                     child: Text(
                       'Failsafe Watchdog Aktif (300 ms): PC otomatis mereset seluruh sumbu ke netral jika koneksi terganggu.',
-                      style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10.5),
+                      style: TextStyle(
+                        color: Color(0xFF8B9FB3),
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
@@ -1041,65 +1193,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildHzOption(String label, String interval, int hz, int currentHz) {
-    final bool isSelected = hz == currentHz;
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          _service.setTransmissionRateHz(hz);
-          HapticFeedback.selectionClick();
-        },
-        borderRadius: BorderRadius.circular(6),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF00E5FF).withValues(alpha: 0.15) : const Color(0xFF16212D),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: isSelected ? const Color(0xFF00E5FF) : const Color(0xFF26394D),
-              width: isSelected ? 1.5 : 1.0,
-            ),
-          ),
-          child: Column(
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSelected ? const Color(0xFF00E5FF) : const Color(0xFFD4E0EC),
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                interval,
-                style: TextStyle(
-                  color: isSelected ? const Color(0xFF80DEEA) : const Color(0xFF5C7084),
-                  fontSize: 9,
-                  fontFamily: 'monospace',
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildMetricBadge(String label, String value, Color color) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(color: Color(0xFF7E93A8), fontSize: 9.5, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            color: Color(0xFF7E93A8),
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 3),
         Text(
           value,
           style: TextStyle(
             color: color,
-            fontSize: 13,
+            fontSize: 14.5,
             fontFamily: 'monospace',
             fontWeight: FontWeight.w900,
           ),
@@ -1118,7 +1229,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✅ Tombol "${newBtn.label}" (vJoy ${newBtn.vjoyButton}) berhasil ditambahkan ke kokpit.'),
+            content: Text(
+              '✅ Tombol "${newBtn.label}" (vJoy ${newBtn.vjoyButton}) berhasil ditambahkan ke kokpit.',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             backgroundColor: const Color(0xFF1B2836),
             duration: const Duration(milliseconds: 1200),
           ),
@@ -1139,7 +1257,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         title: const Text(
           'BUAT PROFIL LAYOUT BARU',
-          style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 13, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: Color(0xFFE0E6ED),
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: TextField(
           controller: controller,
@@ -1155,7 +1277,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('BATAL', style: TextStyle(color: Color(0xFF7E93A8))),
+            child: const Text(
+              'BATAL',
+              style: TextStyle(color: Color(0xFF7E93A8)),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
@@ -1174,7 +1299,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('📁 Profil "$name" berhasil dibuat.'),
+            content: Text(
+              '📁 Profil "$name" berhasil dibuat.',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             backgroundColor: const Color(0xFF1B2836),
             duration: const Duration(milliseconds: 1000),
           ),
@@ -1194,7 +1326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'KUSTOMISASI LAYOUT & BUTTON BOX',
           style: TextStyle(
             color: Color(0xFFE0E6ED),
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
           ),
@@ -1202,7 +1334,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 4),
         const Text(
           'Atur transparansi, skala ukuran tombol, serta uji kalibrasi sensor perangkat secara real-time.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11),
+          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
         ),
         const SizedBox(height: 16),
 
@@ -1219,13 +1351,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.dashboard_customize_rounded, size: 16, color: Color(0xFF00E5FF)),
+                  Icon(
+                    Icons.dashboard_customize_rounded,
+                    size: 16,
+                    color: Color(0xFF00E5FF),
+                  ),
                   SizedBox(width: 8),
                   Text(
                     'MODUS EDIT TATA LETAK (ON-SCREEN DRAG & DROP)',
                     style: TextStyle(
                       color: Color(0xFF00E5FF),
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.0,
                     ),
@@ -1235,7 +1371,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 6),
               const Text(
                 'Masuk ke layar kokpit interaktif untuk menggeser posisi tombol bebas ke koordinat mana pun dengan panduan kisi Snap to Grid.',
-                style: TextStyle(color: Color(0xFF7E93A8), fontSize: 10.5),
+                style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12),
               ),
               const SizedBox(height: 12),
               Row(
@@ -1250,13 +1386,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: const Icon(Icons.touch_app_rounded, size: 15),
                       label: const Text(
                         'BUKA EDITOR LAYAR PENUH',
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF00E5FF),
                         foregroundColor: const Color(0xFF0D141C),
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
                       ),
                     ),
                   ),
@@ -1264,15 +1405,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _openAddCustomButtonDialog,
-                      icon: const Icon(Icons.add_circle_outline, size: 15, color: Color(0xFF00E676)),
+                      icon: const Icon(
+                        Icons.add_circle_outline,
+                        size: 15,
+                        color: Color(0xFF00E676),
+                      ),
                       label: const Text(
                         'TAMBAH TOMBOL BARU (+)',
-                        style: TextStyle(color: Color(0xFF00E676), fontSize: 10.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Color(0xFF00E676),
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFF1E4631)),
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
                       ),
                     ),
                   ),
@@ -1284,7 +1435,177 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         const SizedBox(height: 16),
 
-        // 2. Profil Manajer Tata Letak (Profile Manager)
+        // 2. Sinkronisasi Tombol Antar Mode (Steer Mode & Tilt Mode)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF131B24),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFF223245)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.sync_alt_rounded,
+                    size: 16,
+                    color: Color(0xFF00E5FF),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'STATE & SINKRONISASI TOMBOL KUSTOM (STEER & TILT)',
+                      style: TextStyle(
+                        color: Color(0xFF00E5FF),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ),
+                  Switch(
+                    value: settings.syncCockpitModeButtons,
+                    activeThumbColor: const Color(0xFF00E5FF),
+                    activeTrackColor: const Color(0xFF00E5FF)
+                        .withValues(alpha: 0.3),
+                    inactiveThumbColor: const Color(0xFF7E93A8),
+                    inactiveTrackColor: const Color(0xFF1E2C3A),
+                    onChanged: (val) {
+                      HapticFeedback.mediumImpact();
+                      _service.setSyncCockpitModeButtons(val);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                settings.syncCockpitModeButtons
+                    ? 'Sinkronisasi Aktif: Mode Setir dan Mode Kemiringan (Tilt) berbagi susunan tombol kustom yang sama secara real-time.'
+                    : 'State Terpisah Aktif: Tombol kustom memiliki tata letak independen untuk Mode Setir dan Mode Tilt. Menggeser atau menambah tombol di satu mode tidak akan mengubah mode lainnya.',
+                style: const TextStyle(
+                  color: Color(0xFF7E93A8),
+                  fontSize: 12,
+                ),
+              ),
+              if (!settings.syncCockpitModeButtons) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          HapticFeedback.mediumImpact();
+                          await CustomButtonService.instance
+                              .copyLayoutBetweenModes(
+                                fromMode: 'steeringWheel',
+                                toMode: 'tilt',
+                              );
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Tata letak tombol Mode Setir berhasil disalin ke Mode Tilt.',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                duration: Duration(milliseconds: 1200),
+                                backgroundColor: Color(0xFF1B2836),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(
+                          Icons.copy_rounded,
+                          size: 14,
+                          color: Color(0xFF00E5FF),
+                        ),
+                        label: const Text(
+                          'SALIN STEER -> TILT',
+                          style: TextStyle(
+                            color: Color(0xFF00E5FF),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF1E384D)),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          HapticFeedback.mediumImpact();
+                          await CustomButtonService.instance
+                              .copyLayoutBetweenModes(
+                                fromMode: 'tilt',
+                                toMode: 'steeringWheel',
+                              );
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Tata letak tombol Mode Tilt berhasil disalin ke Mode Setir.',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                duration: Duration(milliseconds: 1200),
+                                backgroundColor: Color(0xFF1B2836),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(
+                          Icons.copy_rounded,
+                          size: 14,
+                          color: Color(0xFFFFB300),
+                        ),
+                        label: const Text(
+                          'SALIN TILT -> STEER',
+                          style: TextStyle(
+                            color: Color(0xFFFFB300),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF4D381E)),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // 3. Profil Manajer Tata Letak (Profile Manager)
         ValueListenableBuilder<LayoutProfile>(
           valueListenable: CustomButtonService.instance.activeProfile,
           builder: (context, activeProf, _) {
@@ -1303,13 +1624,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.folder_shared_rounded, size: 16, color: Color(0xFFFFB300)),
-                          SizedBox(width: 8),
+                          const Icon(
+                            Icons.folder_shared_rounded,
+                            size: 16,
+                            color: Color(0xFFFFB300),
+                          ),
+                          const SizedBox(width: 8),
                           const Text(
                             'MANAJER PROFIL TATA LETAK',
                             style: TextStyle(
                               color: Color(0xFFFFB300),
-                              fontSize: 11,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 1.0,
                             ),
@@ -1319,7 +1644,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             '${activeProf.buttons.length} Tombol Terpasang',
                             style: const TextStyle(
                               color: Color(0xFF7E93A8),
-                              fontSize: 10,
+                              fontSize: 11.5,
                               fontFamily: 'monospace',
                             ),
                           ),
@@ -1331,21 +1656,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Expanded(
                             child: Container(
                               height: 38,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF18232F),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFF283B4E)),
+                                border: Border.all(
+                                  color: const Color(0xFF283B4E),
+                                ),
                               ),
                               child: DropdownButtonHideUnderline(
                                 child: DropdownButton<String>(
                                   value: activeProf.id,
                                   isExpanded: true,
                                   dropdownColor: const Color(0xFF18232F),
-                                  icon: const Icon(Icons.arrow_drop_down, color: Color(0xFFFFB300)),
+                                  icon: const Icon(
+                                    Icons.arrow_drop_down,
+                                    color: Color(0xFFFFB300),
+                                  ),
                                   style: const TextStyle(
                                     color: Color(0xFFE0E6ED),
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
                                   ),
                                   items: allProfs.map((p) {
@@ -1356,7 +1688,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   }).toList(),
                                   onChanged: (id) {
                                     if (id != null) {
-                                      CustomButtonService.instance.switchProfile(id);
+                                      CustomButtonService.instance
+                                          .switchProfile(id);
                                     }
                                   },
                                 ),
@@ -1366,30 +1699,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const SizedBox(width: 8),
                           IconButton(
                             onPressed: _promptCreateProfile,
-                            icon: const Icon(Icons.add, size: 18, color: Color(0xFF00E5FF)),
+                            icon: const Icon(
+                              Icons.add,
+                              size: 18,
+                              color: Color(0xFF00E5FF),
+                            ),
                             tooltip: 'Buat Profil Baru',
                             style: IconButton.styleFrom(
                               backgroundColor: const Color(0xFF1B2836),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 4),
                           IconButton(
                             onPressed: () {
-                              CustomButtonService.instance.resetToDefaultProfile();
+                              CustomButtonService.instance
+                                  .resetToDefaultProfile();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Profil layout dikembalikan ke standar awal.'),
+                                  content: Text(
+                                    'Profil layout dikembalikan ke standar awal.',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                   duration: Duration(milliseconds: 900),
                                   backgroundColor: Color(0xFF1B2836),
                                 ),
                               );
                             },
-                            icon: const Icon(Icons.refresh, size: 18, color: Color(0xFF7E93A8)),
+                            icon: const Icon(
+                              Icons.refresh,
+                              size: 18,
+                              color: Color(0xFF7E93A8),
+                            ),
                             tooltip: 'Reset Standar',
                             style: IconButton.styleFrom(
                               backgroundColor: const Color(0xFF1B2836),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
                             ),
                           ),
                         ],
@@ -1418,7 +1771,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   const Text(
                     'Transparansi Tombol Kokpit (Opacity):',
-                    style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 11, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Color(0xFFD4E0EC),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const Spacer(),
                   Text(
@@ -1426,7 +1783,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: const TextStyle(
                       color: Color(0xFF00E5FF),
                       fontFamily: 'monospace',
-                      fontSize: 12,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -1446,7 +1803,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   const Text(
                     'Skala Ukuran Tombol (Scale):',
-                    style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 11, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Color(0xFFD4E0EC),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const Spacer(),
                   Text(
@@ -1454,20 +1815,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: const TextStyle(
                       color: Color(0xFF00E5FF),
                       fontFamily: 'monospace',
-                      fontSize: 12,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [0.75, 0.90, 1.0, 1.15, 1.30, 1.50].map((scaleVal) {
+                  final isSel = (settings.buttonScale - scaleVal).abs() < 0.04;
+                  return ChoiceChip(
+                    label: Text('${(scaleVal * 100).toInt()}%'),
+                    selected: isSel,
+                    onSelected: (val) {
+                      if (val) {
+                        HapticFeedback.selectionClick();
+                        _service.setButtonScale(scaleVal);
+                      }
+                    },
+                    selectedColor: const Color(0xFF00E5FF).withValues(alpha: 0.2),
+                    backgroundColor: const Color(0xFF18232F),
+                    labelStyle: TextStyle(
+                      color: isSel ? const Color(0xFF00E5FF) : const Color(0xFF7E93A8),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    side: BorderSide(
+                      color: isSel ? const Color(0xFF00E5FF) : const Color(0xFF283B4E),
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  );
+                }).toList(),
+              ),
               Slider(
-                value: settings.buttonScale,
-                min: 0.8,
-                max: 1.2,
-                divisions: 8,
+                value: settings.buttonScale.clamp(0.6, 1.6),
+                min: 0.6,
+                max: 1.6,
+                divisions: 20,
                 activeColor: const Color(0xFF00E5FF),
                 inactiveColor: const Color(0xFF1E2C3A),
-                onChanged: (val) => _service.setButtonScale(val),
+                onChanged: (val) => _service.setButtonScale(
+                  double.parse(val.toStringAsFixed(2)),
+                ),
               ),
             ],
           ),
@@ -1494,14 +1886,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'LIVE HARDWARE SENSOR TESTER',
                     style: TextStyle(
                       color: Color(0xFF00E676),
-                      fontSize: 12,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.2,
                     ),
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF00E676).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
@@ -1510,7 +1905,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       'STREAM 20 HZ',
                       style: TextStyle(
                         color: Color(0xFF00E676),
-                        fontSize: 9,
+                        fontSize: 10.5,
                         fontFamily: 'monospace',
                         fontWeight: FontWeight.bold,
                       ),
@@ -1521,31 +1916,75 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 12),
               const Text(
                 'Akselerometer (m/s²):',
-                style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Color(0xFF8B9FB3),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               Row(
                 children: [
-                  _buildSensorBar('X', _mockAccelX, -10.0, 10.0, const Color(0xFF00E5FF)),
+                  _buildSensorBar(
+                    'X',
+                    _mockAccelX,
+                    -10.0,
+                    10.0,
+                    const Color(0xFF00E5FF),
+                  ),
                   const SizedBox(width: 8),
-                  _buildSensorBar('Y', _mockAccelY, -10.0, 20.0, const Color(0xFF00E676)),
+                  _buildSensorBar(
+                    'Y',
+                    _mockAccelY,
+                    -10.0,
+                    20.0,
+                    const Color(0xFF00E676),
+                  ),
                   const SizedBox(width: 8),
-                  _buildSensorBar('Z', _mockAccelZ, -10.0, 10.0, const Color(0xFFFFB300)),
+                  _buildSensorBar(
+                    'Z',
+                    _mockAccelZ,
+                    -10.0,
+                    10.0,
+                    const Color(0xFFFFB300),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
               const Text(
                 'Giroskop Derajat Sudut (°/s):',
-                style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Color(0xFF8B9FB3),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               Row(
                 children: [
-                  _buildSensorBar('Pitch', _mockGyroX, -30.0, 30.0, const Color(0xFF00E5FF)),
+                  _buildSensorBar(
+                    'Pitch',
+                    _mockGyroX,
+                    -30.0,
+                    30.0,
+                    const Color(0xFF00E5FF),
+                  ),
                   const SizedBox(width: 8),
-                  _buildSensorBar('Roll', _mockGyroY, -30.0, 30.0, const Color(0xFF00E676)),
+                  _buildSensorBar(
+                    'Roll',
+                    _mockGyroY,
+                    -30.0,
+                    30.0,
+                    const Color(0xFF00E676),
+                  ),
                   const SizedBox(width: 8),
-                  _buildSensorBar('Yaw', _mockGyroZ, -30.0, 30.0, const Color(0xFFFFB300)),
+                  _buildSensorBar(
+                    'Yaw',
+                    _mockGyroZ,
+                    -30.0,
+                    30.0,
+                    const Color(0xFFFFB300),
+                  ),
                 ],
               ),
             ],
@@ -1567,13 +2006,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.gamepad_rounded, size: 16, color: Color(0xFF00E5FF)),
+                  Icon(
+                    Icons.gamepad_rounded,
+                    size: 16,
+                    color: Color(0xFF00E5FF),
+                  ),
                   SizedBox(width: 8),
                   Text(
                     'PANDUAN PEMETAAN VJOY (IN-GAME BINDING)',
                     style: TextStyle(
                       color: Color(0xFF00E5FF),
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.0,
                     ),
@@ -1584,13 +2027,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _buildBindingRow('Klakson Cepat (Horn)', 'vJoy Button 7'),
               _buildBindingRow('Rem Tangan (Handbrake)', 'vJoy Button 9'),
               _buildBindingRow('Navigasi Menu (< / >)', 'vJoy Button 10 / 11'),
-              _buildBindingRow('Transmisi Manual Gigi 1-6', 'vJoy Button 12-17'),
+              _buildBindingRow(
+                'Transmisi Manual Gigi 1-6',
+                'vJoy Button 12-17',
+              ),
               _buildBindingRow('Gigi Mundur (Reverse R)', 'vJoy Button 18'),
               _buildBindingRow('Kamera Cockpit & Look', 'vJoy Button 20-23'),
               const Divider(color: Color(0xFF1F2F40), height: 16),
               const Text(
                 'TOMBOL KUSTOM AKTIF PENGGUNA:',
-                style: TextStyle(color: Color(0xFF7E93A8), fontSize: 9.5, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Color(0xFF7E93A8),
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 6),
               ValueListenableBuilder<LayoutProfile>(
@@ -1601,14 +2051,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       padding: EdgeInsets.symmetric(vertical: 4),
                       child: Text(
                         'Belum ada tombol kustom terpasang. Tekan Tambah Tombol (+) di atas.',
-                        style: TextStyle(color: Color(0xFF55687A), fontSize: 10),
+                        style: TextStyle(
+                          color: Color(0xFF55687A),
+                          fontSize: 11.5,
+                        ),
                       ),
                     );
                   }
                   return Column(
                     children: prof.buttons.map((b) {
                       final modeStr = b.isToggle ? 'Toggle' : 'Push';
-                      return _buildBindingRow('${b.label} ($modeStr)', 'vJoy Button ${b.vjoyButton}');
+                      return _buildBindingRow(
+                        '${b.label} ($modeStr)',
+                        'vJoy Button ${b.vjoyButton}',
+                      );
                     }).toList(),
                   );
                 },
@@ -1620,7 +2076,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSensorBar(String axis, double val, double min, double max, Color color) {
+  Widget _buildSensorBar(
+    String axis,
+    double val,
+    double min,
+    double max,
+    Color color,
+  ) {
     final double norm = ((val - min) / (max - min)).clamp(0.0, 1.0);
     return Expanded(
       child: Container(
@@ -1638,13 +2100,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 Text(
                   axis,
-                  style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 Text(
                   val.toStringAsFixed(1),
                   style: const TextStyle(
                     color: Color(0xFFE0E6ED),
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontFamily: 'monospace',
                   ),
                 ),
@@ -1669,7 +2135,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Color(0xFF8B9FB3), fontSize: 10.5)),
+          Text(
+            label,
+            style: const TextStyle(color: Color(0xFF8B9FB3), fontSize: 12),
+          ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
@@ -1681,7 +2150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               vjoyBtn,
               style: const TextStyle(
                 color: Color(0xFF00E5FF),
-                fontSize: 10,
+                fontSize: 11.5,
                 fontFamily: 'monospace',
                 fontWeight: FontWeight.bold,
               ),
@@ -1705,7 +2174,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'STEERING & TILT SETTINGS',
           style: TextStyle(
             color: Color(0xFFE0E6ED),
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
           ),
@@ -1713,7 +2182,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 4),
         const Text(
           'Konfigurasi sudut putaran setir virtual, sensitivitas sensor kemiringan, dan redaman pegas.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11),
+          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
         ),
         const SizedBox(height: 16),
 
@@ -1730,7 +2199,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               const Text(
                 'TILT SENSOR TYPE',
-                style: TextStyle(color: Color(0xFF00E5FF), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                style: TextStyle(
+                  color: Color(0xFF00E5FF),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
               ),
               const SizedBox(height: 8),
               _buildSensorOptionTile(
@@ -1749,7 +2223,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 12),
               const Text(
                 'SENSITIVITAS KEMIRINGAN (TILT SENSITIVITY)',
-                style: TextStyle(color: Color(0xFF00E5FF), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                style: TextStyle(
+                  color: Color(0xFF00E5FF),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
               ),
               const SizedBox(height: 8),
               Row(
@@ -1774,7 +2253,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     selectedValue: settings.tiltSensitivity,
                     onSelected: () => _service.setTiltSensitivity('truck'),
                   ),
+                  const SizedBox(width: 8),
+                  _buildSensitivityChip(
+                    label: 'COMFORT (75°)',
+                    value: 'comfort',
+                    selectedValue: settings.tiltSensitivity,
+                    onSelected: () => _service.setTiltSensitivity('comfort'),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: const Color(0xFF00E5FF),
+                  title: const Text(
+                    'KURVA KEMUDI NON-LINEAR (SMOOTH GAMMA)',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Meredam sensitivitas kemudi di sudut kecil agar stabil lurus di kecepatan tinggi, tanpa mengurangi putaran maksimal di tikungan tajam.',
+                    style: TextStyle(
+                      color: Color(0xFF8FA3B8),
+                      fontSize: 11.5,
+                    ),
+                  ),
+                  value: settings.nonLinearSteering,
+                  onChanged: (val) => _service.setNonLinearSteering(val),
+                ),
               ),
             ],
           ),
@@ -1795,7 +2306,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               const Text(
                 'BATAS DERAJAT PUTARAN (ROTATION LOCK)',
-                style: TextStyle(color: Color(0xFF00E5FF), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                style: TextStyle(
+                  color: Color(0xFF00E5FF),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
               ),
               const SizedBox(height: 8),
               Row(
@@ -1809,8 +2325,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       selectedColor: const Color(0xFF00E5FF),
                       backgroundColor: const Color(0xFF1B2836),
                       labelStyle: TextStyle(
-                        color: isSelected ? const Color(0xFF0E141B) : const Color(0xFFD4E0EC),
-                        fontSize: 11,
+                        color: isSelected
+                            ? const Color(0xFF0E141B)
+                            : const Color(0xFFD4E0EC),
+                        fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                       ),
                       onSelected: (_) => _service.setSteeringDegrees(deg),
@@ -1821,11 +2339,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Text('Redaman Pegas Pembalik (Spring Damping):', style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 11)),
+                  const Text(
+                    'Redaman Pegas Pembalik (Spring Damping):',
+                    style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 12.5),
+                  ),
                   const Spacer(),
                   Text(
                     '${(settings.springDamping * 100).toInt()}%',
-                    style: const TextStyle(color: Color(0xFF00E5FF), fontFamily: 'monospace', fontSize: 12, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      color: Color(0xFF00E5FF),
+                      fontFamily: 'monospace',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -1841,11 +2367,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Text('Center Deadzone:', style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 11)),
+                  const Text(
+                    'Center Deadzone:',
+                    style: TextStyle(color: Color(0xFFD4E0EC), fontSize: 12.5),
+                  ),
                   const Spacer(),
                   Text(
                     '${settings.centerDeadzone.toStringAsFixed(1)}°',
-                    style: const TextStyle(color: Color(0xFF00E5FF), fontFamily: 'monospace', fontSize: 12, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      color: Color(0xFF00E5FF),
+                      fontFamily: 'monospace',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -1880,7 +2414,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           color: isSelected ? const Color(0xFF1B2938) : const Color(0xFF16202A),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isSelected ? const Color(0xFF00E5FF) : const Color(0xFF243547),
+            color: isSelected
+                ? const Color(0xFF00E5FF)
+                : const Color(0xFF243547),
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -1889,7 +2425,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Icon(
               isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
               size: 16,
-              color: isSelected ? const Color(0xFF00E5FF) : const Color(0xFF7E93A8),
+              color: isSelected
+                  ? const Color(0xFF00E5FF)
+                  : const Color(0xFF7E93A8),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1899,15 +2437,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Text(
                     title,
                     style: TextStyle(
-                      color: isSelected ? const Color(0xFF00E5FF) : const Color(0xFFE0E6ED),
-                      fontSize: 11,
+                      color: isSelected
+                          ? const Color(0xFF00E5FF)
+                          : const Color(0xFFE0E6ED),
+                      fontSize: 12.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(color: Color(0xFF7E93A8), fontSize: 10),
+                    style: const TextStyle(
+                      color: Color(0xFF7E93A8),
+                      fontSize: 11.5,
+                    ),
                   ),
                 ],
               ),
@@ -1932,7 +2475,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: const Color(0xFF1B2836),
       labelStyle: TextStyle(
         color: isSelected ? const Color(0xFF0E141B) : const Color(0xFFD4E0EC),
-        fontSize: 10.5,
+        fontSize: 12,
         fontWeight: FontWeight.bold,
       ),
       onSelected: (_) => onSelected(),
@@ -1950,7 +2493,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'PEDALS & TRANSMISSION SETTINGS',
           style: TextStyle(
             color: Color(0xFFE0E6ED),
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
           ),
@@ -1958,7 +2501,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 4),
         const Text(
           'Kalibrasi kurva resistansi pedal, mode pengereman tangan, dan transmisi persneling.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11),
+          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
         ),
         const SizedBox(height: 16),
 
@@ -1971,26 +2514,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             children: [
               SwitchListTile(
-                title: const Text('Kurva Pengereman Non-Linear Progresif', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Mensimulasikan pedal rem empuk di awal injakan dan semakin memadat di ujung.', style: TextStyle(color: Color(0xFF7E93A8), fontSize: 10)),
+                title: const Text(
+                  'Kurva Pengereman Non-Linear Progresif',
+                  style: TextStyle(
+                    color: Color(0xFFE0E6ED),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Mensimulasikan pedal rem empuk di awal injakan dan semakin memadat di ujung.',
+                  style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
+                ),
                 value: settings.nonLinearBrake,
                 activeThumbColor: const Color(0xFF00E5FF),
                 onChanged: (val) => _service.setNonLinearBrake(val),
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               SwitchListTile(
-                title: const Text('Pembalikan Sumbu Pedal (Invert Axis)', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Gunakan jika simulator Anda membaca injakan pedal secara terbalik.', style: TextStyle(color: Color(0xFF7E93A8), fontSize: 10)),
+                title: const Text(
+                  'Pembalikan Sumbu Pedal (Invert Axis)',
+                  style: TextStyle(
+                    color: Color(0xFFE0E6ED),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Gunakan jika simulator Anda membaca injakan pedal secara terbalik.',
+                  style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
+                ),
                 value: settings.invertPedals,
                 activeThumbColor: const Color(0xFF00E5FF),
                 onChanged: (val) => _service.setInvertPedals(val),
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               ListTile(
-                title: const Text('Mode Rem Tangan (Handbrake)', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
+                title: const Text(
+                  'Mode Rem Tangan (Handbrake)',
+                  style: TextStyle(
+                    color: Color(0xFFE0E6ED),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 subtitle: Text(
-                  settings.handbrakeMode == 'toggle' ? 'Parking (Toggle Lock)' : 'Drift/Rally (Momentary Hold)',
-                  style: const TextStyle(color: Color(0xFF00E5FF), fontSize: 10),
+                  settings.handbrakeMode == 'toggle'
+                      ? 'Parking (Toggle Lock)'
+                      : 'Drift/Rally (Momentary Hold)',
+                  style: const TextStyle(
+                    color: Color(0xFF00E5FF),
+                    fontSize: 11.5,
+                  ),
                 ),
                 trailing: SegmentedButton<String>(
                   segments: const [
@@ -2005,25 +2580,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               ListTile(
-                title: const Text('Mode Transmisi Kendaraan', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
+                title: const Text(
+                  'Mode Transmisi Kendaraan',
+                  style: TextStyle(
+                    color: Color(0xFFE0E6ED),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 subtitle: const Text(
                   'Sequential Shifter (< / >)',
-                  style: TextStyle(color: Color(0xFF00E5FF), fontSize: 10),
+                  style: TextStyle(color: Color(0xFF00E5FF), fontSize: 11.5),
                 ),
                 trailing: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0x1F00E5FF),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: const Color(0x4D00E5FF)),
                   ),
-                  child: const Text('SEQUENTIAL', style: TextStyle(color: Color(0xFF00E5FF), fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'SEQUENTIAL',
+                    style: TextStyle(
+                      color: Color(0xFF00E5FF),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               SwitchListTile(
-                title: const Text('Pedal Kopling Analog Ketiga (Clutch Pedal)', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Menampilkan pedal kopling di samping pedal rem untuk simulasi mobil manual sejati.', style: TextStyle(color: Color(0xFF7E93A8), fontSize: 10)),
+                title: const Text(
+                  'Pedal Kopling Analog Ketiga (Clutch Pedal)',
+                  style: TextStyle(
+                    color: Color(0xFFE0E6ED),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Menampilkan pedal kopling di samping pedal rem untuk simulasi mobil manual sejati.',
+                  style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
+                ),
                 value: settings.enableClutchPedal,
                 activeThumbColor: const Color(0xFF00E5FF),
                 onChanged: (val) => _service.setEnableClutchPedal(val),
@@ -2046,7 +2648,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'SOUND & HAPTICS SETTINGS',
           style: TextStyle(
             color: Color(0xFFE0E6ED),
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
           ),
@@ -2054,7 +2656,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 4),
         const Text(
           'Atur umpan balik getaran haptik dan efek audio mekanis perpindahan gigi.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11),
+          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
         ),
         const SizedBox(height: 16),
 
@@ -2067,8 +2669,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             children: [
               ListTile(
-                title: const Text('Intensitas Getaran Haptik', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
-                subtitle: Text('Tingkat getaran saat menyentuh klakson atau memindah gigi: ${settings.hapticIntensity.toUpperCase()}', style: const TextStyle(color: Color(0xFF7E93A8), fontSize: 10)),
+                title: const Text(
+                  'Intensitas Getaran Haptik',
+                  style: TextStyle(
+                    color: Color(0xFFE0E6ED),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: Text(
+                  'Tingkat getaran saat menyentuh klakson atau memindah gigi: ${settings.hapticIntensity.toUpperCase()}',
+                  style: const TextStyle(
+                    color: Color(0xFF7E93A8),
+                    fontSize: 11.5,
+                  ),
+                ),
                 trailing: SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(value: 'off', label: Text('OFF')),
@@ -2087,16 +2702,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               SwitchListTile(
-                title: const Text('Efek Audio Klik Mekanis', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Menghasilkan suara klik relai sakelar mekanis saat mengoper gigi atau menekan tombol.', style: TextStyle(color: Color(0xFF7E93A8), fontSize: 10)),
+                title: const Text(
+                  'Efek Audio Klik Mekanis',
+                  style: TextStyle(
+                    color: Color(0xFFE0E6ED),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Menghasilkan suara klik relai sakelar mekanis saat mengoper gigi atau menekan tombol.',
+                  style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
+                ),
                 value: settings.mechanicalAudioClicks,
                 activeThumbColor: const Color(0xFF00E5FF),
                 onChanged: (val) => _service.setMechanicalAudioClicks(val),
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               SwitchListTile(
-                title: const Text('Getaran Batas Setir (Lock-to-Lock Bump)', style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold)),
-                subtitle: const Text('Memberikan denyut getaran haptik ketika roda kemudi diputar mencapai sudut maksimal.', style: TextStyle(color: Color(0xFF7E93A8), fontSize: 10)),
+                title: const Text(
+                  'Getaran Batas Setir (Lock-to-Lock Bump)',
+                  style: TextStyle(
+                    color: Color(0xFFE0E6ED),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Memberikan denyut getaran haptik ketika roda kemudi diputar mencapai sudut maksimal.',
+                  style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
+                ),
                 value: settings.lockBumpHaptic,
                 activeThumbColor: const Color(0xFF00E5FF),
                 onChanged: (val) => _service.setLockBumpHaptic(val),
@@ -2119,7 +2754,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'TENTANG VIDRIC',
           style: TextStyle(
             color: Color(0xFFE0E6ED),
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
           ),
@@ -2127,7 +2762,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 4),
         const Text(
           'Informasi sistem, pengembang, dan spesifikasi integrasi simulator.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11),
+          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
         ),
         const SizedBox(height: 16),
 
@@ -2143,47 +2778,82 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               const Text(
                 'ViDric (Virtual Driving Controller)',
-                style: TextStyle(color: Color(0xFF00E5FF), fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1.0),
+                style: TextStyle(
+                  color: Color(0xFF00E5FF),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.0,
+                ),
               ),
               const SizedBox(height: 4),
-              const Text('Versi Aplikasi: v1.0.0-rc1 (Build 2026.10)', style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 11)),
+              const Text(
+                'Versi Aplikasi: v1.0.0-rc1 (Build 2026.10)',
+                style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 12.5),
+              ),
               const SizedBox(height: 12),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               const SizedBox(height: 12),
               const Text(
                 'Kompetensi Keahlian:',
-                style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Color(0xFFE0E6ED),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               const Text(
                 'Proyek Portofolio Uji Kompetensi Keahlian (UKK) Rekayasa Perangkat Lunak SMK.\nArsitektur: Non-MVVM State-Driven Flutter Controller + Dedicated Communication Services.',
-                style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10.5, height: 1.4),
+                style: TextStyle(
+                  color: Color(0xFF8B9FB3),
+                  fontSize: 12,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 12),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               const SizedBox(height: 12),
               const Text(
                 'Protokol & Driver PC:',
-                style: TextStyle(color: Color(0xFFE0E6ED), fontSize: 11, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Color(0xFFE0E6ED),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               const Text(
                 '- Wi-Fi UDP Port: 5005 (Latency < 8ms, 50 Hz Packet Stream)\n- Driver PC: vJoy 2.1.9 Virtual Joystick Windows\n- Lisensi: Open Source MIT License',
-                style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 10.5, height: 1.4),
+                style: TextStyle(
+                  color: Color(0xFF8B9FB3),
+                  fontSize: 12,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 14),
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: () => ConnectionModalWidget.show(context),
-                  icon: const Icon(Icons.wifi, size: 14, color: Color(0xFF00E5FF)),
+                  icon: const Icon(
+                    Icons.wifi,
+                    size: 14,
+                    color: Color(0xFF00E5FF),
+                  ),
                   label: const Text(
                     'PENGATURAN KONEKSI UDP / SCAN QR',
-                    style: TextStyle(color: Color(0xFF00E5FF), fontSize: 10.5, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Color(0xFF00E5FF),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Color(0xFF00E5FF)),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                 ),
               ),

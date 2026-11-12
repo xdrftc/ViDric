@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Komponen busur visual instrumen cakrawala buatan (Artificial Horizon Gauge).
 ///
 /// Menampilkan derajat kemiringan rotasi smartphone secara live, dilengkapi:
 /// - Garis cakrawala buatan (Horizon Line) yang berputar dinamis mengikuti kemiringan ponsel.
 /// - Busur derajat kemudi (Arc Degree Scale) dengan garis skala -45° s/d +45° (atau sesuai batas sudut).
-/// - Titik retikel tengah (Center Reticle Pip).
+/// - Titik retikel tengah (Center Reticle Pip) dengan dukungan klakson sentuh (Horn).
 /// - Badge digital pembacaan derajat numerik (misal: 0.0° CENTER, 18.2° LEFT, 24.5° RIGHT).
 /// - Warna otomotif adaptif (Cyan di area tengah, Amber di belokan tajam, Merah di batas sudut).
 class ArtificialHorizonGaugeWidget extends StatelessWidget {
@@ -15,6 +16,8 @@ class ArtificialHorizonGaugeWidget extends StatelessWidget {
   final double pitchDeg;
   final bool isCalibrated;
   final double size;
+  final VoidCallback? onHornPressed;
+  final VoidCallback? onHornReleased;
 
   const ArtificialHorizonGaugeWidget({
     super.key,
@@ -23,6 +26,8 @@ class ArtificialHorizonGaugeWidget extends StatelessWidget {
     this.pitchDeg = 0.0,
     this.isCalibrated = true,
     this.size = 180.0,
+    this.onHornPressed,
+    this.onHornReleased,
   });
 
   Color _getTelemetryColor(double absAngle) {
@@ -70,50 +75,78 @@ class ArtificialHorizonGaugeWidget extends StatelessWidget {
             ),
           ),
 
+          // Area Klakson (Horn) di Bagian Tengah Retikel Indikator
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) {
+              HapticFeedback.heavyImpact();
+              onHornPressed?.call();
+            },
+            onTapUp: (_) => onHornReleased?.call(),
+            onTapCancel: () => onHornReleased?.call(),
+            child: Container(
+              width: size * 0.42,
+              height: size * 0.42,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.transparent,
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.volume_up_rounded,
+                  size: 16,
+                  color: activeColor.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+          ),
+
           // Badge Derajat Numerik di Tengah
           Positioned(
             bottom: size * 0.16,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFF131D27).withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: activeColor.withValues(alpha: 0.6),
-                  width: 1.2,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF131D27).withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: activeColor.withValues(alpha: 0.6),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: activeColor.withValues(alpha: 0.15),
+                      blurRadius: 8,
+                      spreadRadius: 1,
+                    ),
+                  ],
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: activeColor.withValues(alpha: 0.15),
-                    blurRadius: 8,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${angleDeg.abs().toStringAsFixed(1)}°',
-                    style: TextStyle(
-                      color: activeColor,
-                      fontSize: 13,
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.5,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${angleDeg.abs().toStringAsFixed(1)}°',
+                      style: TextStyle(
+                        color: activeColor,
+                        fontSize: 13,
+                        fontFamily: 'monospace',
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    direction,
-                    style: TextStyle(
-                      color: activeColor.withValues(alpha: 0.8),
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
+                    const SizedBox(width: 4),
+                    Text(
+                      direction,
+                      style: TextStyle(
+                        color: activeColor.withValues(alpha: 0.8),
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -121,28 +154,30 @@ class ArtificialHorizonGaugeWidget extends StatelessWidget {
           // Label Status Sensor & Kalibrasi
           Positioned(
             top: size * 0.14,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isCalibrated ? const Color(0xFF00E676) : const Color(0xFFFFB300),
+            child: IgnorePointer(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isCalibrated ? const Color(0xFF00E676) : const Color(0xFFFFB300),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  isCalibrated ? 'TILT HORIZON : ACTIVE' : 'UNCALIBRATED',
-                  style: const TextStyle(
-                    color: Color(0xFF8B9FB3),
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
+                  const SizedBox(width: 4),
+                  Text(
+                    isCalibrated ? 'TILT HORIZON : ACTIVE' : 'UNCALIBRATED',
+                    style: const TextStyle(
+                      color: Color(0xFF8B9FB3),
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

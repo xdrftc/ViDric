@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/app_settings.dart';
+import 'custom_button_service.dart';
 
 /// Layanan penyimpanan dan manajemen setelan aplikasi (Non-MVVM Service).
 ///
@@ -22,6 +23,15 @@ class SettingsService {
 
   void setCockpitMode(String mode) {
     update((c) => c.copyWith(cockpitMode: mode));
+    CustomButtonService.instance.onCockpitModeChanged(
+      mode,
+      syncEnabled: current.syncCockpitModeButtons,
+    );
+  }
+
+  void setSyncCockpitModeButtons(bool enabled) {
+    update((c) => c.copyWith(syncCockpitModeButtons: enabled));
+    CustomButtonService.instance.setSyncMode(enabled);
   }
 
   void setTiltSensorType(String type) {
@@ -42,6 +52,10 @@ class SettingsService {
 
   void setCenterDeadzone(double deadzone) {
     update((c) => c.copyWith(centerDeadzone: deadzone));
+  }
+
+  void setNonLinearSteering(bool enabled) {
+    update((c) => c.copyWith(nonLinearSteering: enabled));
   }
 
   void setNonLinearBrake(bool enabled) {

@@ -24,6 +24,8 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
   late ButtonTriggerMode _selectedTriggerMode;
   late String _selectedIconKey;
   late int _selectedColor;
+  late double _selectedWidth;
+  late double _selectedHeight;
 
   final List<String> _availableIcons = [
     'lightbulb',
@@ -74,6 +76,8 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
     _selectedTriggerMode = init?.triggerMode ?? ButtonTriggerMode.momentary;
     _selectedIconKey = init?.iconKey ?? (init == null ? 'star' : 'lightbulb');
     _selectedColor = init?.colorValue ?? 0xFF00E5FF;
+    _selectedWidth = init?.width ?? 54.0;
+    _selectedHeight = init?.height ?? 54.0;
   }
 
   @override
@@ -109,8 +113,8 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
       iconKey: _selectedIconKey,
       normalizedX: widget.initialButton?.normalizedX ?? 0.45,
       normalizedY: widget.initialButton?.normalizedY ?? 0.25,
-      width: widget.initialButton?.width ?? 54.0,
-      height: widget.initialButton?.height ?? 54.0,
+      width: _selectedWidth,
+      height: _selectedHeight,
       colorValue: _selectedColor,
     );
     HapticFeedback.mediumImpact();
@@ -129,7 +133,7 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 580, maxHeight: 420),
+        constraints: const BoxConstraints(maxWidth: 580, maxHeight: 480),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -178,17 +182,21 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _buildPresetChip('💡 Lampu', 'LIGHTS', 12, ButtonTriggerMode.toggle, 'lightbulb', 0xFF00E5FF),
+                          _buildPresetChip('◀ Sen Kiri', 'SEN-L', 15, ButtonTriggerMode.toggle, 'arrow_back', 0xFF00E676),
+                          const SizedBox(width: 6),
+                          _buildPresetChip('▶ Sen Kanan', 'SEN-R', 16, ButtonTriggerMode.toggle, 'arrow_forward', 0xFF00E676),
                           const SizedBox(width: 6),
                           _buildPresetChip('⚠️ Hazard', 'HAZARD', 13, ButtonTriggerMode.toggle, 'warning', 0xFFFFB300),
                           const SizedBox(width: 6),
-                          _buildPresetChip('🌧️ Wiper', 'WIPER', 14, ButtonTriggerMode.toggle, 'water_drop', 0xFF00E676),
+                          _buildPresetChip('💡 Lampu', 'LIGHTS', 12, ButtonTriggerMode.toggle, 'lightbulb', 0xFF00E5FF),
                           const SizedBox(width: 6),
-                          _buildPresetChip('⚡ Engine', 'IGNITION', 15, ButtonTriggerMode.momentary, 'power', 0xFFFF1744),
+                          _buildPresetChip('🌧️ Wiper', 'WIPER', 14, ButtonTriggerMode.toggle, 'water_drop', 0xFF40C4FF),
                           const SizedBox(width: 6),
-                          _buildPresetChip('🔒 Diff Lock', 'DIFF LOCK', 16, ButtonTriggerMode.toggle, 'lock', 0xFFB388FF),
+                          _buildPresetChip('⚡ Engine', 'IGNITION', 17, ButtonTriggerMode.momentary, 'power', 0xFFFF1744),
                           const SizedBox(width: 6),
-                          _buildPresetChip('🔦 High Beam', 'HIGH BEAM', 17, ButtonTriggerMode.momentary, 'flash', 0xFF00E5FF),
+                          _buildPresetChip('🔒 Diff Lock', 'DIFF LOCK', 18, ButtonTriggerMode.toggle, 'lock', 0xFFB388FF),
+                          const SizedBox(width: 6),
+                          _buildPresetChip('🔦 High Beam', 'HIGH BEAM', 19, ButtonTriggerMode.momentary, 'flash', 0xFF00E5FF),
                         ],
                       ),
                     ),
@@ -394,6 +402,69 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
                         );
                       }).toList(),
                     ),
+                    const SizedBox(height: 14),
+
+                    // Kustomisasi Ukuran Tombol (Button Size)
+                    Row(
+                      children: [
+                        const Text(
+                          'UKURAN TOMBOL (SIZE):',
+                          style: TextStyle(
+                            color: Color(0xFFD4E0EC),
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF18232F),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: const Color(0xFF00E5FF)),
+                          ),
+                          child: Text(
+                            '${_selectedWidth.toInt()} x ${_selectedHeight.toInt()} px',
+                            style: const TextStyle(
+                              color: Color(0xFF00E5FF),
+                              fontSize: 9.5,
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _buildSizePresetChip('KECIL', 44.0),
+                        const SizedBox(width: 6),
+                        _buildSizePresetChip('SEDANG', 54.0),
+                        const SizedBox(width: 6),
+                        _buildSizePresetChip('BESAR', 66.0),
+                        const SizedBox(width: 6),
+                        _buildSizePresetChip('EKSTRA', 80.0),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Slider(
+                      value: _selectedWidth,
+                      min: 38.0,
+                      max: 92.0,
+                      divisions: 27,
+                      activeColor: const Color(0xFF00E5FF),
+                      inactiveColor: const Color(0xFF1E2C3A),
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedWidth = double.parse(val.toStringAsFixed(0));
+                          _selectedHeight = double.parse(val.toStringAsFixed(0));
+                        });
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -523,6 +594,48 @@ class _AddEditButtonDialogState extends State<AddEditButtonDialog> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSizePresetChip(String label, double size) {
+    final bool isSelected = (_selectedWidth - size).abs() < 2.0;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() {
+            _selectedWidth = size;
+            _selectedHeight = size;
+          });
+        },
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected
+                ? const Color(0xFF00E5FF).withValues(alpha: 0.2)
+                : const Color(0xFF18232F),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF00E5FF)
+                  : const Color(0xFF283B4E),
+              width: isSelected ? 1.4 : 1.0,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected
+                  ? const Color(0xFF00E5FF)
+                  : const Color(0xFF7E93A8),
+              fontSize: 9,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
       ),
     );

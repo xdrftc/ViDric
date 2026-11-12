@@ -475,9 +475,12 @@ class _CustomButtonItemWidgetState extends State<_CustomButtonItemWidget> {
       return GestureDetector(
         onTap: () {
           HapticFeedback.mediumImpact();
-          widget.service.toggleButtonState(button.vjoyButton);
+          final autoDeactivated = widget.service.toggleButtonState(button.vjoyButton);
           final newState = widget.service.isButtonToggled(button.vjoyButton);
           widget.onButtonStateChanged(button.vjoyButton, newState);
+          for (final deactivated in autoDeactivated) {
+            widget.onButtonStateChanged(deactivated, false);
+          }
         },
         child: buttonContent,
       );

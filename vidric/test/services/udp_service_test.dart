@@ -1,6 +1,8 @@
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vidric/models/control_packet.dart';
+import 'package:vidric/services/haptic_service.dart';
 import 'package:vidric/services/udp_service.dart';
 
 void main() {
@@ -85,6 +87,26 @@ void main() {
       expect(service.isConnected, isFalse);
       expect(service.current.targetRateHz, equals(100));
       expect(service.current.isBinary, isTrue);
+    });
+
+    test('receives and parses 6-byte binary haptic downlink datagram', () async {
+      final hapticData = Uint8List.fromList([
+        0x56, 0x46, // 'VF'
+        150,        // Low motor
+        220,        // High motor
+        15,         // Duration (15 * 10 = 150 ms)
+        1,          // Effect type (Kerb / Rumble strip)
+      ]);
+
+      // Trigger incoming datagram handler directly
+      service.handleIncomingDatagramForTesting(hapticData);
+
+      expect(HapticService.instance.lastEvent.value, isNotNull);
+      final event = HapticService.instance.lastEvent.value!;
+      expect(event.lowMotor, equals(150));
+      expect(event.highMotor, equals(220));
+      expect(event.durationMs, equals(150));
+      expect(event.effectType, equals(1));
     });
   });
 }

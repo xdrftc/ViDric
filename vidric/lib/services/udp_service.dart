@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/control_packet.dart';
+import 'haptic_service.dart';
 import 'settings_service.dart';
 
 /// Status koneksi jaringan transmisi UDP.
@@ -319,6 +320,10 @@ class UdpService {
     );
   }
 
+  /// Helper testing untuk mensimulasikan penerimaan datagram masuk.
+  @visibleForTesting
+  void handleIncomingDatagramForTesting(Uint8List data) => _handleIncomingDatagram(data);
+
   /// Memproses balasan datagram dari Server PC untuk kalkulasi Real RTT Ping.
   void _handleIncomingDatagram(Uint8List data) {
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -348,6 +353,19 @@ class UdpService {
           }
         }
       }
+    }
+    // C. Binary Haptic Downlink: 'VF' (0x56, 0x46) - 6 Bytes
+    else if (data.length >= 6 && data[0] == 0x56 && data[1] == 0x46) {
+      final lowMotor = data[2];
+      final highMotor = data[3];
+      final durationMs = data[4] * 10;
+      final effectType = data[5];
+      unawaited(HapticService.instance.trigger(
+        lowMotor: lowMotor,
+        highMotor: highMotor,
+        durationMs: durationMs,
+        effectType: effectType,
+      ));
     }
   }
 
@@ -392,6 +410,8 @@ class UdpService {
 
   /// Memutuskan koneksi soket dan mengirimkan Failsafe Safety Packet ke PC.
   void disconnect() {
+    unawaited(HapticService.instance.stop());
+
     // Failsafe Watchdog: Kirim paket netral ke PC sebelum soket ditutup
     sendFailsafeNeutral();
     unawaited(_releaseLowLatency());

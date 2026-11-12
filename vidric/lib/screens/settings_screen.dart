@@ -2794,7 +2794,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               const SizedBox(height: 12),
               const Text(
-                'Kompetensi Keahlian:',
+                'Deskripsi Aplikasi:',
                 style: TextStyle(
                   color: Color(0xFFE0E6ED),
                   fontSize: 12.5,
@@ -2803,7 +2803,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Proyek Portofolio Uji Kompetensi Keahlian (UKK) Rekayasa Perangkat Lunak SMK.\nArsitektur: Non-MVVM State-Driven Flutter Controller + Dedicated Communication Services.',
+                'Pengontrol simulator mengemudi PC berbasis Android yang mentransmisikan data kemudi (setir virtual & sensor gyro tilt), pedal analog gas-rem-kopling, dan tombol aksi ke PC Windows secara real-time melalui jaringan Wi-Fi UDP atau Bluetooth Serial.',
                 style: TextStyle(
                   color: Color(0xFF8B9FB3),
                   fontSize: 12,
@@ -2823,7 +2823,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 4),
               const Text(
-                '- Wi-Fi UDP Port: 5005 (Latency < 8ms, 50 Hz Packet Stream)\n- Driver PC: vJoy 2.1.9 Virtual Joystick Windows\n- Lisensi: Open Source MIT License',
+                '- Transmisi: Wi-Fi UDP Port 5005 (100 Hz, Latensi < 8 ms) & Bluetooth Serial\n- Driver PC: vJoy Virtual Joystick (32 Tombol, 8 Axis, POV Hat + FFB)\n- Lisensi: Open Source MIT License',
                 style: TextStyle(
                   color: Color(0xFF8B9FB3),
                   fontSize: 12,

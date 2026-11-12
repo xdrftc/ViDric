@@ -914,15 +914,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  const Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.speed,
                         size: 16,
                         color: Color(0xFF00E5FF),
                       ),
-                      const SizedBox(width: 8),
-                      const Text(
+                      SizedBox(width: 8),
+                      Text(
                         'POLLING RATE & FREKUENSI TRANSMISI',
                         style: TextStyle(
                           color: Color(0xFFE0E6ED),
@@ -931,34 +931,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           letterSpacing: 0.8,
                         ),
                       ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF00E5FF).withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: const Color(0xFF00E5FF).withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: const Text(
-                          '100 Hz • 10.0 ms (OPTIMAL)',
-                          style: TextStyle(
-                            color: Color(0xFF00E5FF),
-                            fontFamily: 'monospace',
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Frekuensi transmisi dikunci konstan pada 100 Hz (interval 10.0 ms) untuk memastikan latensi ultra-rendah dan respons kemudi instan tanpa fluktuasi.',
+                    'Frekuensi transmisi dikonfigurasi secara konstan untuk memastikan latensi ultra-rendah dan respons kemudi instan tanpa fluktuasi.',
                     style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
                   ),
                   const SizedBox(height: 14),

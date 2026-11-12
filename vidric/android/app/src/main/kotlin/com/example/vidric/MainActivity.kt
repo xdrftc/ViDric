@@ -80,39 +80,60 @@ class MainActivity : FlutterActivity() {
         if (!vib.hasVibrator()) return
 
         if (effectType == 0 || (lowMotor == 0 && highMotor == 0)) {
-            vib.cancel()
+            try {
+                vib.cancel()
+            } catch (_: Exception) {}
             return
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            when (effectType) {
-                1 -> {
-                    val amp = highMotor.coerceIn(1, 255)
-                    val timings = longArrayOf(0, 20, 20, 20, 20, 20)
-                    val amps = intArrayOf(0, amp, 0, amp, 0, amp)
-                    try {
-                        val effect = VibrationEffect.createWaveform(timings, amps, -1)
-                        vib.vibrate(effect)
-                    } catch (_: Exception) {
-                        vib.vibrate(VibrationEffect.createOneShot(durationMs.toLong().coerceIn(20L, 300L), amp))
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val audioAttributes = android.media.AudioAttributes.Builder()
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .setUsage(android.media.AudioAttributes.USAGE_GAME)
+                    .build()
+
+                val hasAmp = vib.hasAmplitudeControl()
+
+                when (effectType) {
+                    1 -> {
+                        // Kerb Rumble (pulsed waveform)
+                        if (hasAmp) {
+                            val amp = highMotor.coerceIn(1, 255)
+                            val timings = longArrayOf(0, 20, 20, 20, 20, 20)
+                            val amps = intArrayOf(0, amp, 0, amp, 0, amp)
+                            val effect = VibrationEffect.createWaveform(timings, amps, -1)
+                            vib.vibrate(effect, audioAttributes)
+                        } else {
+                            val timings = longArrayOf(0, 25, 25, 25, 25, 25)
+                            val effect = VibrationEffect.createWaveform(timings, -1)
+                            vib.vibrate(effect, audioAttributes)
+                        }
+                    }
+                    2 -> {
+                        // Collision (sharp heavy impact)
+                        val dur = durationMs.toLong().coerceIn(30L, 500L)
+                        val amp = if (hasAmp) maxOf(lowMotor, highMotor).coerceIn(1, 255) else VibrationEffect.DEFAULT_AMPLITUDE
+                        val effect = VibrationEffect.createOneShot(dur, amp)
+                        vib.vibrate(effect, audioAttributes)
+                    }
+                    else -> {
+                        // Road surface / Engine / Continuous
+                        val dur = durationMs.toLong().coerceIn(20L, 300L)
+                        val amp = if (hasAmp) maxOf(lowMotor, highMotor).coerceIn(1, 255) else VibrationEffect.DEFAULT_AMPLITUDE
+                        val effect = VibrationEffect.createOneShot(dur, amp)
+                        vib.vibrate(effect, audioAttributes)
                     }
                 }
-                2 -> {
-                    val amp = maxOf(lowMotor, highMotor).coerceIn(1, 255)
-                    val dur = durationMs.toLong().coerceIn(30L, 500L)
-                    val effect = VibrationEffect.createOneShot(dur, amp)
-                    vib.vibrate(effect)
-                }
-                else -> {
-                    val amp = maxOf(lowMotor, highMotor).coerceIn(1, 255)
-                    val dur = durationMs.toLong().coerceIn(20L, 200L)
-                    val effect = VibrationEffect.createOneShot(dur, amp)
-                    vib.vibrate(effect)
-                }
+            } else {
+                @Suppress("DEPRECATION")
+                vib.vibrate(durationMs.toLong().coerceIn(20L, 500L))
             }
-        } else {
-            @Suppress("DEPRECATION")
-            vib.vibrate(durationMs.toLong().coerceIn(20L, 500L))
+        } catch (e: Exception) {
+            try {
+                @Suppress("DEPRECATION")
+                vib.vibrate(durationMs.toLong().coerceIn(20L, 300L))
+            } catch (_: Exception) {}
         }
     }
 

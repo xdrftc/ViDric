@@ -115,7 +115,7 @@ void main() {
     });
 
     test('gyro cam activation, tracking, recentering, and deactivation', () {
-      expect(service.isGyroCamActive, isTrue);
+      expect(service.isGyroCamActive, isFalse);
       expect(service.current.gyroCamX, equals(0.0));
       expect(service.current.gyroCamY, equals(0.0));
 
@@ -129,9 +129,9 @@ void main() {
       expect(service.current.gyroCamX, equals(0.0));
       expect(service.current.gyroCamY, equals(0.0));
 
-      // Tilting right by +15° (roll 25.0) and looking up by +10° (pitch 10.0)
-      for (int i = 0; i < 30; i++) {
-        service.feedMockSensorData(rollDeg: 25.0, pitchDeg: 10.0);
+      // Tilting right by +25° (roll 35.0) and looking up (pitch 5.0)
+      for (int i = 0; i < 35; i++) {
+        service.feedMockSensorData(rollDeg: 35.0, pitchDeg: 5.0);
       }
       expect(service.current.gyroCamX, greaterThan(0.2));
       expect(service.current.gyroCamY, greaterThan(0.2));

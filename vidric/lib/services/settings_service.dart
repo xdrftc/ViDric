@@ -58,6 +58,10 @@ class SettingsService {
     update((c) => c.copyWith(nonLinearSteering: enabled));
   }
 
+  void setInvertSteering(bool inverted) {
+    update((c) => c.copyWith(invertSteering: inverted));
+  }
+
   void setNonLinearBrake(bool enabled) {
     update((c) => c.copyWith(nonLinearBrake: enabled));
   }
@@ -104,6 +108,26 @@ class SettingsService {
 
   void setUseBinaryProtocol(bool enabled) {
     update((c) => c.copyWith(useBinaryProtocol: enabled));
+  }
+
+  void setInvertGyroCamY(bool inverted) {
+    update((c) => c.copyWith(invertGyroCamY: inverted));
+  }
+
+  void setInvertGyroCamX(bool inverted) {
+    update((c) => c.copyWith(invertGyroCamX: inverted));
+  }
+
+  void setInvertAnalogCamX(bool inverted) {
+    update((c) => c.copyWith(invertAnalogCamX: inverted));
+  }
+
+  void setInvertAnalogCamY(bool inverted) {
+    update((c) => c.copyWith(invertAnalogCamY: inverted));
+  }
+
+  void setGyroCamSensitivity(double sensitivity) {
+    update((c) => c.copyWith(gyroCamSensitivity: sensitivity));
   }
 
   void resetToDefaults() {

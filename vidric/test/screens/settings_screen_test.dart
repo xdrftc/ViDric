@@ -78,7 +78,6 @@ void main() {
       await tester.tap(find.text('CONNECTION'));
       await tester.pumpAndSettle();
 
-      expect(find.text('PENGATURAN KONEKSI WI-FI UDP'), findsOneWidget);
       expect(find.text('ALAMAT IP SERVER PC:'), findsOneWidget);
       expect(find.text('PORT UDP:'), findsOneWidget);
       expect(find.text('SCAN QR'), findsOneWidget);
@@ -102,9 +101,11 @@ void main() {
       await tester.tap(find.text('CUSTOMIZATION'));
       await tester.pumpAndSettle();
 
-      expect(find.text('KUSTOMISASI LAYOUT & BUTTON BOX'), findsOneWidget);
-      expect(find.text('MODUS EDIT TATA LETAK (ON-SCREEN DRAG & DROP)'), findsOneWidget);
+      expect(find.text('EDIT TATA LETAK'), findsOneWidget);
       expect(find.text('BUKA EDITOR LAYAR PENUH'), findsOneWidget);
+      expect(find.text('ORIENTASI POROS KAMERA (NORMAL / INVERTED)'), findsOneWidget);
+      expect(find.text('FREE LOOK ANALOG (JOYSTICK VIRTUAL)'), findsOneWidget);
+      expect(find.text('GYRO CAM (HEAD-TRACKING SENSOR)'), findsOneWidget);
       expect(find.text('STATE & SINKRONISASI TOMBOL KUSTOM (STEER & TILT)'), findsOneWidget);
 
       await tester.scrollUntilVisible(
@@ -116,11 +117,11 @@ void main() {
       expect(find.text('STREAM 20 HZ'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('PANDUAN PEMETAAN VJOY (IN-GAME BINDING)'),
+        find.text('PEMETAAN TOMBOL VJOY (IN-GAME BINDING)'),
         100,
         scrollable: find.byType(Scrollable).last,
       );
-      expect(find.text('PANDUAN PEMETAAN VJOY (IN-GAME BINDING)'), findsOneWidget);
+      expect(find.text('PEMETAAN TOMBOL VJOY (IN-GAME BINDING)'), findsOneWidget);
     });
 
     testWidgets('navigates to STEERING tab and updates rotation degree', (WidgetTester tester) async {
@@ -139,7 +140,6 @@ void main() {
       await tester.tap(find.text('STEERING'));
       await tester.pumpAndSettle();
 
-      expect(find.text('STEERING & TILT SETTINGS'), findsOneWidget);
       expect(find.text('TILT SENSOR TYPE'), findsOneWidget);
       expect(find.text('BATAS DERAJAT PUTARAN (ROTATION LOCK)'), findsOneWidget);
 
@@ -174,7 +174,6 @@ void main() {
       await tester.tap(find.text('ABOUT'));
       await tester.pumpAndSettle();
 
-      expect(find.text('TENTANG VIDRIC'), findsOneWidget);
       expect(find.text('ViDric (Virtual Driving Controller)'), findsOneWidget);
       expect(find.text('Versi Aplikasi: v1.0.0-rc1 (Build 2026.10)'), findsOneWidget);
     });

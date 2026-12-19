@@ -12,6 +12,7 @@ class AppSettings {
   final double springDamping; // 0.1 s/d 1.0
   final double centerDeadzone; // 0.0 s/d 15.0 derajat
   final bool nonLinearSteering; // Kurva eksponensial halus untuk tilt kemudi
+  final bool invertSteering; // Balik arah kemudi (kiri <-> kanan) jika terbalik
 
   // Setelan Pedal & Transmisi
   final bool nonLinearBrake;
@@ -34,6 +35,15 @@ class AppSettings {
   final int transmissionRateHz; // Konstan 120 Hz (Ultra High Gaming Rate)
   final bool useBinaryProtocol; // True: Paket biner 21-byte, False: JSON
 
+  // Setelan Gyro Cam (Free Look Head-Tracking)
+  final bool invertGyroCamY; // Invert sumbu vertikal (Pitch Look Up/Down)
+  final bool invertGyroCamX; // Invert sumbu horisontal (Look Left/Right)
+  final double gyroCamSensitivity; // Pengali sensitivitas (0.5 s/d 2.0)
+
+  // Setelan Free Look Analog Virtual Joystick
+  final bool invertAnalogCamX; // Invert sumbu X virtual joystick (Look Left/Right)
+  final bool invertAnalogCamY; // Invert sumbu Y virtual joystick (Look Up/Down)
+
   const AppSettings({
     this.cockpitMode = 'steeringWheel',
     this.tiltSensorType = 'gyro',
@@ -42,6 +52,7 @@ class AppSettings {
     this.springDamping = 0.6,
     this.centerDeadzone = 2.0,
     this.nonLinearSteering = true,
+    this.invertSteering = false,
     this.nonLinearBrake = true,
     this.handbrakeMode = 'toggle',
     this.transmissionMode = 'sequential',
@@ -55,6 +66,11 @@ class AppSettings {
     this.syncCockpitModeButtons = false,
     this.transmissionRateHz = 120,
     this.useBinaryProtocol = true,
+    this.invertGyroCamY = false,
+    this.invertGyroCamX = false,
+    this.gyroCamSensitivity = 1.0,
+    this.invertAnalogCamX = false,
+    this.invertAnalogCamY = false,
   });
 
   /// Derajat kemiringan maksimal berdasarkan sensitivitas yang dipilih.
@@ -66,6 +82,8 @@ class AppSettings {
         return 60.0;
       case 'comfort':
         return 75.0;
+      case 'wide':
+        return 90.0;
       case 'normal':
       default:
         return 45.0;
@@ -84,6 +102,7 @@ class AppSettings {
     double? springDamping,
     double? centerDeadzone,
     bool? nonLinearSteering,
+    bool? invertSteering,
     bool? nonLinearBrake,
     String? handbrakeMode,
     String? transmissionMode,
@@ -97,6 +116,11 @@ class AppSettings {
     bool? syncCockpitModeButtons,
     int? transmissionRateHz,
     bool? useBinaryProtocol,
+    bool? invertGyroCamY,
+    bool? invertGyroCamX,
+    double? gyroCamSensitivity,
+    bool? invertAnalogCamX,
+    bool? invertAnalogCamY,
   }) {
     return AppSettings(
       cockpitMode: cockpitMode ?? this.cockpitMode,
@@ -106,6 +130,7 @@ class AppSettings {
       springDamping: springDamping ?? this.springDamping,
       centerDeadzone: centerDeadzone ?? this.centerDeadzone,
       nonLinearSteering: nonLinearSteering ?? this.nonLinearSteering,
+      invertSteering: invertSteering ?? this.invertSteering,
       nonLinearBrake: nonLinearBrake ?? this.nonLinearBrake,
       handbrakeMode: handbrakeMode ?? this.handbrakeMode,
       transmissionMode: transmissionMode ?? this.transmissionMode,
@@ -121,6 +146,11 @@ class AppSettings {
           syncCockpitModeButtons ?? this.syncCockpitModeButtons,
       transmissionRateHz: transmissionRateHz ?? this.transmissionRateHz,
       useBinaryProtocol: useBinaryProtocol ?? this.useBinaryProtocol,
+      invertGyroCamY: invertGyroCamY ?? this.invertGyroCamY,
+      invertGyroCamX: invertGyroCamX ?? this.invertGyroCamX,
+      gyroCamSensitivity: gyroCamSensitivity ?? this.gyroCamSensitivity,
+      invertAnalogCamX: invertAnalogCamX ?? this.invertAnalogCamX,
+      invertAnalogCamY: invertAnalogCamY ?? this.invertAnalogCamY,
     );
   }
 }

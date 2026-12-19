@@ -228,23 +228,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Initially GYRO CAM is ACTIVE
-      expect(find.text('GYRO CAM : ACTIVE'), findsOneWidget);
-      expect(TiltSensorService.instance.isGyroCamActive, isTrue);
-
-      // Tap GYRO CAM button to turn OFF
-      await tester.tap(find.text('GYRO CAM : ACTIVE'));
-      await tester.pumpAndSettle();
-
+      // Initially GYRO CAM is OFF
       expect(find.text('GYRO CAM : OFF'), findsOneWidget);
       expect(TiltSensorService.instance.isGyroCamActive, isFalse);
 
-      // Tap GYRO CAM button again to turn back ACTIVE
+      // Tap GYRO CAM button to turn ACTIVE
       await tester.tap(find.text('GYRO CAM : OFF'));
       await tester.pumpAndSettle();
 
       expect(find.text('GYRO CAM : ACTIVE'), findsOneWidget);
       expect(TiltSensorService.instance.isGyroCamActive, isTrue);
+
+      // Tap GYRO CAM button again to turn back OFF
+      await tester.tap(find.text('GYRO CAM : ACTIVE'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('GYRO CAM : OFF'), findsOneWidget);
+      expect(TiltSensorService.instance.isGyroCamActive, isFalse);
     });
 
     testWidgets('Tilt Mode: synchronizes Steer Mode features including drag badges, shifter, horn, and layout editing', (WidgetTester tester) async {

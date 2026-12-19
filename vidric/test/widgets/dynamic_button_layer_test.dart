@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vidric/models/app_settings.dart';
 import 'package:vidric/models/custom_button_model.dart';
 import 'package:vidric/services/custom_button_service.dart';
+import 'package:vidric/services/settings_service.dart';
 import 'package:vidric/widgets/dynamic_button_layer.dart';
 
 void main() {
@@ -10,6 +12,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    SettingsService.instance.settings.value = const AppSettings();
     CustomButtonService.resetInstance();
     await CustomButtonService.instance.init();
   });
@@ -82,6 +85,11 @@ void main() {
       expect(find.text('TAMBAH (+)'), findsOneWidget);
       expect(find.text('GRID: ON'), findsOneWidget);
       expect(find.text('SELESAI'), findsOneWidget);
+
+      // Toggle Grid
+      await tester.tap(find.text('GRID: ON'));
+      await tester.pumpAndSettle();
+      expect(find.text('GRID: OFF'), findsOneWidget);
 
       // Tap SELESAI to exit Edit Mode
       await tester.tap(find.text('SELESAI'));

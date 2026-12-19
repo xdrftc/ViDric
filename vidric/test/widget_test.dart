@@ -25,7 +25,7 @@ void main() {
     expect(find.text('MENU'), findsOneWidget);
     expect(find.text('MAP'), findsOneWidget);
     expect(find.text('CAMERA'), findsOneWidget);
-    expect(find.text('GYRO CAM : ACTIVE'), findsOneWidget);
+    expect(find.text('GYRO CAM : OFF'), findsOneWidget);
     expect(find.text('STEER MODE'), findsOneWidget);
 
     // Verify pedals, gamepad buttons, and D-Pad exist
@@ -71,9 +71,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('SETTINGS'), findsOneWidget);
-    expect(find.text('PENGATURAN KONEKSI WI-FI UDP'), findsOneWidget);
     expect(find.text('ALAMAT IP SERVER PC:'), findsOneWidget);
-    expect(find.text('HUBUNGKAN KE PC COMPANION (120 HZ)'), findsOneWidget);
+    expect(find.text('HUBUNGKAN KE PC COMPANION'), findsOneWidget);
 
     // Tap KEMBALI to return to ControllerScreen
     await tester.tap(find.text('KEMBALI'));

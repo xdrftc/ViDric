@@ -28,7 +28,7 @@ class TiltTelemetry {
     this.isCalibrated = false,
     this.gyroCamX = 0.0,
     this.gyroCamY = 0.0,
-    this.isGyroCamActive = true,
+    this.isGyroCamActive = false,
   });
 }
 
@@ -70,7 +70,7 @@ class TiltSensorService {
   bool _isCalibrated = false;
 
   // State Gyro Cam (Free Look Head-Tracking via Gyroscope / Accelerometer)
-  bool _isGyroCamActive = true;
+  bool _isGyroCamActive = false;
   double _gyroCamRefPitch = 0.0;
   double _gyroCamRefRoll = 0.0;
   double _gyroCamFilteredX = 0.0;
@@ -178,6 +178,12 @@ class TiltSensorService {
       math.max(0.1, inPlaneMag),
     ) * (180.0 / math.pi);
     _pitchDeg = rawPitch;
+
+    // Inisialisasi awal sudut referensi kamera saat pertama kali menerima data sensor
+    if (_gyroCamRefPitch == 0.0 && _gyroCamRefRoll == 0.0) {
+      _gyroCamRefPitch = rawPitch;
+      _gyroCamRefRoll = rawRoll;
+    }
 
     // 3. Linear Acceleration Rejection untuk Referensi Gravitasi
     // Hanya perbarui referensi gravitasi akselerometer jika magnitudo total mendekati 1G (9.81 m/s²)
@@ -309,19 +315,32 @@ class TiltSensorService {
 
     // 4. Kalkulasi Gyro Cam (jika aktif) dengan deadzone mulus & filter eksponensial
     if (_isGyroCamActive) {
+      final double sens = settings.gyroCamSensitivity.clamp(0.4, 2.5);
+
       // Sumbu Vertikal (Pitch / Y): kemiringan atas/bawah
+      // Standar DirectInput controller PC Windows:
+      // Nilai negatif mengarah ke atas (Look UP, axis minimum) dan nilai positif ke bawah (Look DOWN, axis maksimum).
       final double deltaPitch = _pitchDeg - _gyroCamRefPitch;
-      final double rawCamY = (-deltaPitch / 25.0).clamp(-1.0, 1.0);
-      final double smoothCamY = _applyContinuousDeadzone(rawCamY, 0.03);
+      final double pitchDivisor = 55.0 / sens; // 55° divisor: gerakan halus, santai, dan tidak menyentak cepat
+      double rawCamY = (-deltaPitch / pitchDivisor).clamp(-1.0, 1.0);
+      if (settings.invertGyroCamY) {
+        rawCamY = -rawCamY;
+      }
+      final double smoothCamY = _applyContinuousDeadzone(rawCamY, 0.04);
 
-      // Sumbu Horisontal (Roll / X): kemiringan kiri/kanan
+      // Sumbu Horisontal (Yaw / Roll / X): kemiringan kiri/kanan
       final double deltaRoll = _rollDeg - _gyroCamRefRoll;
-      final double rawCamX = (deltaRoll / 30.0).clamp(-1.0, 1.0);
-      final double smoothCamX = _applyContinuousDeadzone(rawCamX, 0.03);
+      final double rollDivisor =
+          (settings.cockpitMode == 'tilt' ? 75.0 : 55.0) / sens;
+      double rawCamX = (deltaRoll / rollDivisor).clamp(-1.0, 1.0);
+      if (settings.invertGyroCamX) {
+        rawCamX = -rawCamX;
+      }
+      final double smoothCamX = _applyContinuousDeadzone(rawCamX, 0.04);
 
-      // Filter peredam getaran kamera (alpha = 0.20 untuk pergerakan halus seperti sinematik)
-      _gyroCamFilteredX = (_gyroCamFilteredX * 0.80) + (smoothCamX * 0.20);
-      _gyroCamFilteredY = (_gyroCamFilteredY * 0.80) + (smoothCamY * 0.20);
+      // Filter peredam getaran kamera (alpha = 0.12 untuk pergerakan halus, sinematik, stabil tanpa jitter)
+      _gyroCamFilteredX = (_gyroCamFilteredX * 0.88) + (smoothCamX * 0.12);
+      _gyroCamFilteredY = (_gyroCamFilteredY * 0.88) + (smoothCamY * 0.12);
     } else {
       _gyroCamFilteredX = 0.0;
       _gyroCamFilteredY = 0.0;
@@ -414,7 +433,7 @@ class TiltSensorService {
     _landscapeHysteresisCount = 0;
     _orientationLocked = false;
     _isCalibrated = false;
-    _isGyroCamActive = true;
+    _isGyroCamActive = false;
     _gyroCamRefPitch = 0.0;
     _gyroCamRefRoll = 0.0;
     _gyroCamFilteredX = 0.0;

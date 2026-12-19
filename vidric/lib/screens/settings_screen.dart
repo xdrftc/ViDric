@@ -373,7 +373,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildMasterItem(
             tab: SettingsTab.pedals,
             label: 'PEDALS',
-            subtitle: 'Sequential / ${settings.handbrakeMode}',
+            subtitle: 'Rem: ${settings.handbrakeMode.toUpperCase()}',
           ),
           _buildMasterItem(
             tab: SettingsTab.soundAndHaptics,
@@ -472,60 +472,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildTabSelectMode(AppSettings settings) {
     return Padding(
       padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'SELECT COCKPIT MODE',
-            style: TextStyle(
-              color: Color(0xFFE0E6ED),
-              fontSize: 16,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.5,
+          // Kartu 1: TILT MODE
+          Expanded(
+            child: _buildModeCard(
+              title: 'TILT MODE',
+              subtitle: 'Kemudikan dengan memiringkan smartphone secara fisik menggunakan sensor giroskop/akselerometer.',
+              icon: Icons.screen_rotation_rounded,
+              isActive: settings.cockpitMode == 'tilt',
+              onTap: () {
+                _service.setCockpitMode('tilt');
+                HapticFeedback.mediumImpact();
+              },
             ),
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Pilih metode input utama kendali kemudi simulator mengemudi Anda.',
-            style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(width: 16),
+          // Kartu 2: STEER MODE
           Expanded(
-            child: Row(
-              children: [
-                // Kartu 1: TILT MODE
-                Expanded(
-                  child: _buildModeCard(
-                    title: 'TILT MODE',
-                    subtitle: 'Kemudikan dengan memiringkan smartphone secara fisik menggunakan sensor giroskop/akselerometer. Dilengkapi garis cakrawala buatan & rem kiri.',
-                    icon: Icons.screen_rotation_rounded,
-                    isActive: settings.cockpitMode == 'tilt',
-                    onTap: () {
-                      _service.setCockpitMode('tilt');
-                      HapticFeedback.mediumImpact();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 16),
-                // Kartu 2: STEER MODE
-                Expanded(
-                  child: _buildModeCard(
-                    title: 'STEER MODE',
-                    subtitle: 'Kemudikan menggunakan roda setir fotorealistik di layar. Akselerasi GPU 120 FPS dengan pegas pembalik otomatis (spring return).',
-                    iconWidget: Image.asset(
-                      'assets/images/steering_wheel_cropped2.png',
-                      width: 38,
-                      height: 38,
-                      fit: BoxFit.contain,
-                    ),
-                    isActive: settings.cockpitMode == 'steeringWheel',
-                    onTap: () {
-                      _service.setCockpitMode('steeringWheel');
-                      HapticFeedback.mediumImpact();
-                    },
-                  ),
-                ),
-              ],
+            child: _buildModeCard(
+              title: 'STEER MODE',
+              subtitle: 'Kemudikan menggunakan roda setir di layar.',
+              iconWidget: Image.asset(
+                'assets/images/steering_wheel_cropped2.png',
+                width: 38,
+                height: 38,
+                fit: BoxFit.contain,
+              ),
+              isActive: settings.cockpitMode == 'steeringWheel',
+              onTap: () {
+                _service.setCockpitMode('steeringWheel');
+                HapticFeedback.mediumImpact();
+              },
             ),
           ),
         ],
@@ -627,7 +606,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 isActive ? 'MODE AKTIF' : 'PILIH MODE',
                 style: TextStyle(
                   color: isActive
-                       ? const Color(0xFF0E141B)
+                      ? const Color(0xFF0E141B)
                       : const Color(0xFF7E93A8),
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
@@ -653,46 +632,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isConnected
-                        ? const Color(0xFF00E676)
-                        : const Color(0xFFFF1744),
-                    boxShadow: isConnected
-                        ? [
-                            const BoxShadow(
-                              color: Color(0xFF00E676),
-                              blurRadius: 8,
-                              spreadRadius: 1,
-                            ),
-                          ]
-                        : null,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'PENGATURAN KONEKSI WI-FI UDP',
-                  style: TextStyle(
-                    color: Color(0xFFE0E6ED),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Transmisi paket telemetri UDP berkecepatan tinggi ke PC Companion dan driver vJoy Virtual Joystick.',
-              style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
-            ),
-            const SizedBox(height: 16),
-
             // Form Target PC
             Container(
               padding: const EdgeInsets.all(16),
@@ -844,11 +783,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
 
-                  // Ping & Status
-                  Row(
+                  // Aksi Koneksi & Ping
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
+                      ElevatedButton.icon(
+                        onPressed: _toggleConnection,
+                        icon: Icon(
+                          isConnected ? Icons.link_off : Icons.link,
+                          size: 16,
+                          color: isConnected
+                              ? Colors.white
+                              : const Color(0xFF0E141B),
+                        ),
+                        label: Text(
+                          isConnected
+                              ? 'PUTUSKAN KONEKSI'
+                              : 'HUBUNGKAN KE PC COMPANION',
+                          style: TextStyle(
+                            color: isConnected
+                                ? Colors.white
+                                : const Color(0xFF0E141B),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isConnected
+                              ? const Color(0xFFB71C1C)
+                              : const Color(0xFF00E5FF),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
                       OutlinedButton.icon(
                         onPressed: _isTestingPing ? null : _runPingTest,
                         icon: _isTestingPing
@@ -876,113 +853,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Color(0xFF26394D)),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
                       if (_pingResult != null)
-                        Expanded(
-                          child: Text(
-                            _pingResult!,
-                            style: TextStyle(
-                              color: _pingSuccess
-                                  ? const Color(0xFF00E676)
-                                  : const Color(0xFFFFB300),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        Text(
+                          _pingResult!,
+                          style: TextStyle(
+                            color: _pingSuccess
+                                ? const Color(0xFF00E676)
+                                : const Color(0xFFFFB300),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Pilihan Polling Rate & Protokol Biner
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF131B24),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF223245)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.speed,
-                        size: 16,
-                        color: Color(0xFF00E5FF),
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'POLLING RATE & FREKUENSI TRANSMISI',
-                        style: TextStyle(
-                          color: Color(0xFFE0E6ED),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Frekuensi transmisi dikonfigurasi secara konstan untuk memastikan latensi ultra-rendah dan respons kemudi instan tanpa fluktuasi.',
-                    style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
-                  ),
-                  const SizedBox(height: 14),
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Color(0xFF1E2D3E),
-                  ),
-                  const SizedBox(height: 12),
-                  // Toggle Binary Protocol
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Protokol Paket Biner Kompak (17-Byte)',
-                              style: TextStyle(
-                                color: Color(0xFFD4E0EC),
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              settings.useBinaryProtocol
-                                  ? 'Aktif: Ukuran paket 17 byte (hemat bandwidth 85%, tanpa parsing string JSON di PC).'
-                                  : 'Nonaktif: Format JSON teks warisan (~120 byte per paket).',
-                              style: const TextStyle(
-                                color: Color(0xFF7E93A8),
-                                fontSize: 11.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch(
-                        value: settings.useBinaryProtocol,
-                        onChanged: (val) {
-                          _service.setUseBinaryProtocol(val);
-                          HapticFeedback.selectionClick();
-                        },
-                        activeThumbColor: const Color(0xFF00E5FF),
-                        activeTrackColor: const Color(0xFF00E5FF)
-                            .withValues(alpha: 0.3),
-                      ),
                     ],
                   ),
                 ],
@@ -1039,7 +928,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const SizedBox(width: 20),
                         _buildMetricBadge(
                           'FORMAT',
-                          metrics.isBinary ? 'BIN (17B)' : 'JSON',
+                          metrics.isBinary ? 'BIN (21B)' : 'JSON',
                           const Color(0xFFE0E6ED),
                         ),
                         const SizedBox(width: 20),
@@ -1059,107 +948,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             const SizedBox(height: 16),
 
-            // Tombol Hubungkan / Putuskan
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ElevatedButton.icon(
-                onPressed: _toggleConnection,
-                icon: Icon(
-                  isConnected ? Icons.link_off : Icons.link,
-                  size: 16,
-                  color: isConnected ? Colors.white : const Color(0xFF0E141B),
-                ),
-                label: Text(
-                  isConnected
-                      ? 'PUTUSKAN KONEKSI'
-                      : 'HUBUNGKAN KE PC COMPANION (${settings.transmissionRateHz} HZ)',
-                  style: TextStyle(
-                    color: isConnected ? Colors.white : const Color(0xFF0E141B),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isConnected
-                      ? const Color(0xFFB71C1C)
-                      : const Color(0xFF00E5FF),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Tips Kecepatan Sub-Milidetik
+            // Toggle Protokol Paket Biner Kompak
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: const Color(0xFF131B24),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF1E3347)),
+                border: Border.all(color: const Color(0xFF223245)),
               ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Icon(Icons.bolt, size: 16, color: Color(0xFFFFB300)),
-                  SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'TIPS PING SUB-MILIDETIK (< 1 MS) & KECEPATAN MAKSIMAL:',
+                        const Text(
+                          'Protokol Paket Biner Kompak (21-Byte UDP Datagram)',
                           style: TextStyle(
-                            color: Color(0xFFFFB300),
-                            fontSize: 11.5,
+                            color: Color(0xFFD4E0EC),
+                            fontSize: 12.5,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
-                          '1. Gunakan kabel USB dengan mengaktifkan USB Tethering di Android (IP PC biasanya 192.168.42.x) untuk latensi < 1 ms dan bebas interferensi.\n2. Jika via Wi-Fi, prioritaskan pita 5 GHz agar tidak bertabrakan dengan sinyal radio Bluetooth 2.4 GHz.',
-                          style: TextStyle(
-                            color: Color(0xFF8B9FB3),
-                            fontSize: 11,
+                          settings.useBinaryProtocol
+                              ? 'Aktif: Payload biner 21-byte (Header "VD", Sumbu Int16/UInt16, & Bitmask Tombol UInt32). PC membaca langsung via struct memory buffer tanpa overhead parsing string JSON, menjamin latensi < 1 ms dan zero-jitter.'
+                              : 'Nonaktif: Serialisasi teks JSON berbasis key-value string (~140 byte per frame). Memerlukan proses decoding UTF-8 dan deserialisasi string di PC Companion.',
+                          style: const TextStyle(
+                            color: Color(0xFF7E93A8),
+                            fontSize: 11.5,
                             height: 1.35,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Kartu Watchdog Failsafe
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF131B24),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF223245)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.security, size: 16, color: Color(0xFF00E676)),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Failsafe Watchdog Aktif (300 ms): PC otomatis mereset seluruh sumbu ke netral jika koneksi terganggu.',
-                      style: TextStyle(
-                        color: Color(0xFF8B9FB3),
-                        fontSize: 12,
-                      ),
-                    ),
+                  Switch(
+                    value: settings.useBinaryProtocol,
+                    onChanged: (val) {
+                      _service.setUseBinaryProtocol(val);
+                      HapticFeedback.selectionClick();
+                    },
+                    activeThumbColor: const Color(0xFF00E5FF),
+                    activeTrackColor: const Color(0xFF00E5FF)
+                        .withValues(alpha: 0.3),
                   ),
                 ],
               ),
@@ -1299,22 +1132,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'KUSTOMISASI LAYOUT & BUTTON BOX',
-          style: TextStyle(
-            color: Color(0xFFE0E6ED),
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Atur transparansi, skala ukuran tombol, serta uji kalibrasi sensor perangkat secara real-time.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
-        ),
-        const SizedBox(height: 16),
-
         // 1. Modus Edit Layar Penuh & Tambah Tombol Cepat
         Container(
           padding: const EdgeInsets.all(14),
@@ -1335,7 +1152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   SizedBox(width: 8),
                   Text(
-                    'MODUS EDIT TATA LETAK (ON-SCREEN DRAG & DROP)',
+                    'EDIT TATA LETAK',
                     style: TextStyle(
                       color: Color(0xFF00E5FF),
                       fontSize: 12.5,
@@ -1412,7 +1229,97 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         const SizedBox(height: 16),
 
-        // 2. Sinkronisasi Tombol Antar Mode (Steer Mode & Tilt Mode)
+        // 2. Orientasi Poros Kamera (Free Look Analog & Gyro Cam)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF131B24),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFF223245)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.explore_rounded,
+                    size: 16,
+                    color: Color(0xFF00E5FF),
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'ORIENTASI POROS KAMERA (NORMAL / INVERTED)',
+                    style: TextStyle(
+                      color: Color(0xFF00E5FF),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Pilih orientasi NORMAL atau INVERTED untuk masing-masing poros X (Kiri/Kanan) dan Y (Atas/Bawah) pada Free Look Analog serta Sensor Gerak Gyro Cam.',
+                style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
+              ),
+              const SizedBox(height: 14),
+
+              // Sub-bagian A: FREE LOOK ANALOG (JOYSTICK VIRTUAL)
+              _buildAxisHeader(
+                icon: Icons.sports_esports_rounded,
+                title: 'FREE LOOK ANALOG (JOYSTICK VIRTUAL)',
+                color: const Color(0xFF00E676),
+              ),
+              const SizedBox(height: 8),
+              _buildAxisOrientationRow(
+                axisLabel: 'POROS X',
+                subLabel: 'Horisontal (Geser Kiri / Kanan)',
+                isInverted: settings.invertAnalogCamX,
+                onChanged: (isInverted) =>
+                    _service.setInvertAnalogCamX(isInverted),
+              ),
+              const SizedBox(height: 6),
+              _buildAxisOrientationRow(
+                axisLabel: 'POROS Y',
+                subLabel: 'Vertikal (Geser Atas / Bawah)',
+                isInverted: settings.invertAnalogCamY,
+                onChanged: (isInverted) =>
+                    _service.setInvertAnalogCamY(isInverted),
+              ),
+
+              const Divider(color: Color(0xFF1F2F40), height: 22),
+
+              // Sub-bagian B: GYRO CAM (SENSOR GERAK FISIK)
+              _buildAxisHeader(
+                icon: Icons.videocam_rounded,
+                title: 'GYRO CAM (HEAD-TRACKING SENSOR)',
+                color: const Color(0xFF00E5FF),
+              ),
+              const SizedBox(height: 8),
+              _buildAxisOrientationRow(
+                axisLabel: 'POROS X',
+                subLabel: 'Yaw / Roll (Toleh Kiri / Kanan)',
+                isInverted: settings.invertGyroCamX,
+                onChanged: (isInverted) =>
+                    _service.setInvertGyroCamX(isInverted),
+              ),
+              const SizedBox(height: 6),
+              _buildAxisOrientationRow(
+                axisLabel: 'POROS Y',
+                subLabel: 'Pitch (Dongak Atas / Tunduk Bawah)',
+                isInverted: settings.invertGyroCamY,
+                onChanged: (isInverted) =>
+                    _service.setInvertGyroCamY(isInverted),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // 3. Sinkronisasi Tombol Antar Mode (Steer Mode & Tilt Mode)
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -1461,10 +1368,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 settings.syncCockpitModeButtons
                     ? 'Sinkronisasi Aktif: Mode Setir dan Mode Kemiringan (Tilt) berbagi susunan tombol kustom yang sama secara real-time.'
                     : 'State Terpisah Aktif: Tombol kustom memiliki tata letak independen untuk Mode Setir dan Mode Tilt. Menggeser atau menambah tombol di satu mode tidak akan mengubah mode lainnya.',
-                style: const TextStyle(
-                  color: Color(0xFF7E93A8),
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: Color(0xFF7E93A8), fontSize: 12),
               ),
               if (!settings.syncCockpitModeButtons) ...[
                 const SizedBox(height: 12),
@@ -1732,116 +1636,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           },
         ),
 
-        const SizedBox(height: 16),
-
-        // Slider Opacity & Scale
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFF131B24),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFF223245)),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  const Text(
-                    'Transparansi Tombol Kokpit (Opacity):',
-                    style: TextStyle(
-                      color: Color(0xFFD4E0EC),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${(settings.buttonOpacity * 100).toInt()}%',
-                    style: const TextStyle(
-                      color: Color(0xFF00E5FF),
-                      fontFamily: 'monospace',
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: settings.buttonOpacity,
-                min: 0.3,
-                max: 1.0,
-                divisions: 7,
-                activeColor: const Color(0xFF00E5FF),
-                inactiveColor: const Color(0xFF1E2C3A),
-                onChanged: (val) => _service.setButtonOpacity(val),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Text(
-                    'Skala Ukuran Tombol (Scale):',
-                    style: TextStyle(
-                      color: Color(0xFFD4E0EC),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${(settings.buttonScale * 100).toInt()}%',
-                    style: const TextStyle(
-                      color: Color(0xFF00E5FF),
-                      fontFamily: 'monospace',
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [0.75, 0.90, 1.0, 1.15, 1.30, 1.50].map((scaleVal) {
-                  final isSel = (settings.buttonScale - scaleVal).abs() < 0.04;
-                  return ChoiceChip(
-                    label: Text('${(scaleVal * 100).toInt()}%'),
-                    selected: isSel,
-                    onSelected: (val) {
-                      if (val) {
-                        HapticFeedback.selectionClick();
-                        _service.setButtonScale(scaleVal);
-                      }
-                    },
-                    selectedColor: const Color(0xFF00E5FF).withValues(alpha: 0.2),
-                    backgroundColor: const Color(0xFF18232F),
-                    labelStyle: TextStyle(
-                      color: isSel ? const Color(0xFF00E5FF) : const Color(0xFF7E93A8),
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    side: BorderSide(
-                      color: isSel ? const Color(0xFF00E5FF) : const Color(0xFF283B4E),
-                    ),
-                    visualDensity: VisualDensity.compact,
-                  );
-                }).toList(),
-              ),
-              Slider(
-                value: settings.buttonScale.clamp(0.6, 1.6),
-                min: 0.6,
-                max: 1.6,
-                divisions: 20,
-                activeColor: const Color(0xFF00E5FF),
-                inactiveColor: const Color(0xFF1E2C3A),
-                onChanged: (val) => _service.setButtonScale(
-                  double.parse(val.toStringAsFixed(2)),
-                ),
-              ),
-            ],
-          ),
-        ),
-
         const SizedBox(height: 20),
 
         // LIVE HARDWARE SENSOR TESTER (Mandatory Acceptance Criteria)
@@ -1990,7 +1784,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   SizedBox(width: 8),
                   Text(
-                    'PANDUAN PEMETAAN VJOY (IN-GAME BINDING)',
+                    'PEMETAAN TOMBOL VJOY (IN-GAME BINDING)',
                     style: TextStyle(
                       color: Color(0xFF00E5FF),
                       fontSize: 12.5,
@@ -2147,22 +1941,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'STEERING & TILT SETTINGS',
-          style: TextStyle(
-            color: Color(0xFFE0E6ED),
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Konfigurasi sudut putaran setir virtual, sensitivitas sensor kemiringan, dan redaman pegas.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
-        ),
-        const SizedBox(height: 16),
-
         // Bagian TILT SETTINGS (Sesuai wireframe Image 1)
         Container(
           padding: const EdgeInsets.all(14),
@@ -2237,6 +2015,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     selectedValue: settings.tiltSensitivity,
                     onSelected: () => _service.setTiltSensitivity('comfort'),
                   ),
+                  const SizedBox(width: 8),
+                  _buildSensitivityChip(
+                    label: 'WIDE (90°)',
+                    value: 'wide',
+                    selectedValue: settings.tiltSensitivity,
+                    onSelected: () => _service.setTiltSensitivity('wide'),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -2255,10 +2040,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   subtitle: const Text(
                     'Meredam sensitivitas kemudi di sudut kecil agar stabil lurus di kecepatan tinggi, tanpa mengurangi putaran maksimal di tikungan tajam.',
-                    style: TextStyle(
-                      color: Color(0xFF8FA3B8),
-                      fontSize: 11.5,
-                    ),
+                    style: TextStyle(color: Color(0xFF8FA3B8), fontSize: 11.5),
                   ),
                   value: settings.nonLinearSteering,
                   onChanged: (val) => _service.setNonLinearSteering(val),
@@ -2372,6 +2154,116 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
+
+        const SizedBox(height: 16),
+
+        // Bagian GYRO CAM (FREE LOOK HEAD-TRACKING)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF131B24),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFF223245)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'GYRO CAM (FREE LOOK HEAD-TRACKING)',
+                style: TextStyle(
+                  color: Color(0xFF00E5FF),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Kendali sudut pandang kamera pengemudi bebas berbasis orientasi fisik smartphone (Look Up/Down dan Look Left/Right).',
+                style: TextStyle(color: Color(0xFF8FA3B8), fontSize: 11.5),
+              ),
+              const SizedBox(height: 10),
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: const Color(0xFF00E5FF),
+                  title: const Text(
+                    'INVERT SUMBU Y (PITCH ATAS/BAWAH)',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Membalikkan arah pandangan vertikal (default: atas mendongak, bawah menunduk).',
+                    style: TextStyle(color: Color(0xFF8FA3B8), fontSize: 11.5),
+                  ),
+                  value: settings.invertGyroCamY,
+                  onChanged: (val) => _service.setInvertGyroCamY(val),
+                ),
+              ),
+              const Divider(color: Color(0xFF1E2833), height: 16),
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: const Color(0xFF00E5FF),
+                  title: const Text(
+                    'INVERT SUMBU X (LOOK KIRI/KANAN)',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Membalikkan arah pandangan horisontal (default: miring kanan melihat kanan, miring kiri melihat kiri).',
+                    style: TextStyle(color: Color(0xFF8FA3B8), fontSize: 11.5),
+                  ),
+                  value: settings.invertGyroCamX,
+                  onChanged: (val) => _service.setInvertGyroCamX(val),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'SENSITIVITAS GERAKAN KAMERA',
+                style: TextStyle(
+                  color: Color(0xFF00E5FF),
+                  fontSize: 12.0,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _buildSensitivityChip(
+                    label: 'SANGAT HALUS (0.5x)',
+                    value: '0.5',
+                    selectedValue: settings.gyroCamSensitivity.toStringAsFixed(1),
+                    onSelected: () => _service.setGyroCamSensitivity(0.5),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildSensitivityChip(
+                    label: 'HALUS (0.8x)',
+                    value: '0.8',
+                    selectedValue: settings.gyroCamSensitivity.toStringAsFixed(1),
+                    onSelected: () => _service.setGyroCamSensitivity(0.8),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildSensitivityChip(
+                    label: 'NORMAL (1.0x)',
+                    value: '1.0',
+                    selectedValue: settings.gyroCamSensitivity.toStringAsFixed(1),
+                    onSelected: () => _service.setGyroCamSensitivity(1.0),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -2459,6 +2351,135 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildAxisHeader({
+    required IconData icon,
+    required String title,
+    required Color color,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 6),
+        Text(
+          title,
+          style: TextStyle(
+            color: color,
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAxisOrientationRow({
+    required String axisLabel,
+    required String subLabel,
+    required bool isInverted,
+    required void Function(bool isInverted) onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF16202A),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFF223242)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1F2F40),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              axisLabel,
+              style: const TextStyle(
+                color: Color(0xFF00E5FF),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w900,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              subLabel,
+              style: const TextStyle(
+                color: Color(0xFFD4E0ED),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildOrientationChip(
+                label: 'NORMAL',
+                isSelected: !isInverted,
+                activeColor: const Color(0xFF00E676),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onChanged(false);
+                },
+              ),
+              const SizedBox(width: 4),
+              _buildOrientationChip(
+                label: 'INVERTED',
+                isSelected: isInverted,
+                activeColor: const Color(0xFFFF5252),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onChanged(true);
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrientationChip({
+    required String label,
+    required bool isSelected,
+    required Color activeColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? activeColor.withValues(alpha: 0.22)
+              : const Color(0xFF121820),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(
+            color: isSelected ? activeColor : const Color(0xFF2B3A4A),
+            width: isSelected ? 1.4 : 1.0,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? activeColor : const Color(0xFF6B7F92),
+            fontSize: 9.5,
+            fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
+            letterSpacing: 0.6,
+          ),
+        ),
+      ),
+    );
+  }
+
   // ===========================================================================
   // 4. TAB: PEDALS (SETTING_PEDALS)
   // ===========================================================================
@@ -2466,22 +2487,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'PEDALS & TRANSMISSION SETTINGS',
-          style: TextStyle(
-            color: Color(0xFFE0E6ED),
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Kalibrasi kurva resistansi pedal, mode pengereman tangan, dan transmisi persneling.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
-        ),
-        const SizedBox(height: 16),
-
         Container(
           decoration: BoxDecoration(
             color: const Color(0xFF131B24),
@@ -2516,10 +2521,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     fontSize: 12.5,
                     fontWeight: FontWeight.bold,
                   ),
-                ),
-                subtitle: const Text(
-                  'Gunakan jika simulator Anda membaca injakan pedal secara terbalik.',
-                  style: TextStyle(color: Color(0xFF7E93A8), fontSize: 11.5),
                 ),
                 value: settings.invertPedals,
                 activeThumbColor: const Color(0xFF00E5FF),
@@ -2556,40 +2557,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
-              ListTile(
-                title: const Text(
-                  'Mode Transmisi Kendaraan',
-                  style: TextStyle(
-                    color: Color(0xFFE0E6ED),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                subtitle: const Text(
-                  'Sequential Shifter (< / >)',
-                  style: TextStyle(color: Color(0xFF00E5FF), fontSize: 11.5),
-                ),
-                trailing: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0x1F00E5FF),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0x4D00E5FF)),
-                  ),
-                  child: const Text(
-                    'SEQUENTIAL',
-                    style: TextStyle(
-                      color: Color(0xFF00E5FF),
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-              const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),
               SwitchListTile(
                 title: const Text(
                   'Pedal Kopling Analog Ketiga (Clutch Pedal)',
@@ -2621,22 +2588,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'SOUND & HAPTICS SETTINGS',
-          style: TextStyle(
-            color: Color(0xFFE0E6ED),
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Atur umpan balik getaran haptik dan efek audio mekanis perpindahan gigi.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
-        ),
-        const SizedBox(height: 16),
-
         Container(
           decoration: BoxDecoration(
             color: const Color(0xFF131B24),
@@ -2727,22 +2678,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'TENTANG VIDRIC',
-          style: TextStyle(
-            color: Color(0xFFE0E6ED),
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Informasi sistem, pengembang, dan spesifikasi integrasi simulator.',
-          style: TextStyle(color: Color(0xFF7E93A8), fontSize: 12.5),
-        ),
-        const SizedBox(height: 16),
-
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -2753,19 +2688,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'ViDric (Virtual Driving Controller)',
-                style: TextStyle(
-                  color: Color(0xFF00E5FF),
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.0,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Versi Aplikasi: v1.0.0-rc1 (Build 2026.10)',
-                style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 12.5),
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/images/vidric_logo.png',
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ViDric (Virtual Driving Controller)',
+                          style: TextStyle(
+                            color: Color(0xFF00E5FF),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Versi Aplikasi: v1.0.0-rc1 (Build 2026.10)',
+                          style: TextStyle(color: Color(0xFF8B9FB3), fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               const Divider(height: 1, thickness: 1, color: Color(0xFF1E2C3A)),

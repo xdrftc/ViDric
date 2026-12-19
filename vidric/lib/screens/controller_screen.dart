@@ -260,8 +260,11 @@ class _ControllerScreenState extends State<ControllerScreen> {
   void _onCameraJoystickChanged(double x, double y) {
     if (x != 0.0 || y != 0.0) {
       _isJoystickInteracting = true;
-      _camX = x;
-      _camY = y;
+      final settings = SettingsService.instance.current;
+      final double effX = settings.invertAnalogCamX ? -x : x;
+      final double effY = settings.invertAnalogCamY ? -y : y;
+      _camX = effX;
+      _camY = effY;
     } else {
       _isJoystickInteracting = false;
       if (TiltSensorService.instance.isGyroCamActive) {
